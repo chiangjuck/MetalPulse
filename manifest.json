@@ -1,0 +1,23 @@
+{
+  "name": "MetalPulse — Global Metal Price Tracker",
+  "short_name": "MetalPulse",
+  "description": "Bilingual (EN/中文) multi-currency metal price tracker in USD, MYR, CNY, and SGD.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f2eb",
+  "theme_color": "#d97706",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

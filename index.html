@@ -1,0 +1,3331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MetalPulse — Global Metal Price Tracker | 全球金属行情追踪</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#d97706" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MetalPulse" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #f5f2eb;
+      --bg-mesh-1: rgba(245, 158, 11, 0.14);
+      --bg-mesh-2: rgba(56, 189, 248, 0.12);
+      --bg-mesh-3: rgba(16, 185, 129, 0.08);
+      --surface-card: rgba(255, 255, 255, 0.92);
+      --surface-card-solid: #ffffff;
+      --surface-subtle: #f1eee7;
+      --surface-header: rgba(255, 253, 249, 0.88);
+      --surface-input: #ffffff;
+      --border-soft: rgba(148, 163, 184, 0.28);
+      --border-strong: rgba(217, 119, 6, 0.35);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --shadow-card: 0 10px 30px -12px rgba(15, 23, 42, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-card-hover: 0 16px 36px -12px rgba(180, 83, 9, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+      --chart-grid: rgba(100, 116, 139, 0.14);
+      --chart-tick: #475569;
+      --modal-backdrop: rgba(15, 23, 42, 0.45);
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0b1220;
+      --bg-mesh-1: rgba(245, 158, 11, 0.12);
+      --bg-mesh-2: rgba(56, 189, 248, 0.10);
+      --bg-mesh-3: rgba(16, 185, 129, 0.07);
+      --surface-card: rgba(23, 33, 52, 0.88);
+      --surface-card-solid: #152033;
+      --surface-subtle: rgba(15, 23, 42, 0.72);
+      --surface-header: rgba(11, 18, 32, 0.88);
+      --surface-input: #0f172a;
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(245, 158, 11, 0.42);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --shadow-card: 0 12px 30px -12px rgba(0, 0, 0, 0.45);
+      --shadow-card-hover: 0 18px 38px -12px rgba(245, 158, 11, 0.18);
+      --chart-grid: rgba(148, 163, 184, 0.12);
+      --chart-tick: #cbd5e1;
+      --modal-backdrop: rgba(2, 6, 23, 0.72);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: var(--bg-canvas);
+      background-image:
+        radial-gradient(at 0% 0%, var(--bg-mesh-1) 0px, transparent 48%),
+        radial-gradient(at 100% 5%, var(--bg-mesh-2) 0px, transparent 45%),
+        radial-gradient(at 50% 100%, var(--bg-mesh-3) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .elevated-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(12px);
+    }
+    .elevated-card-interactive {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .elevated-card-interactive:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .surface-header {
+      background: var(--surface-header);
+      border-bottom: 1px solid var(--border-soft);
+      backdrop-filter: blur(16px);
+    }
+    .surface-bottom-nav {
+      background: var(--surface-header);
+      border-top: 1px solid var(--border-soft);
+      backdrop-filter: blur(18px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .surface-subtle {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-soft);
+    }
+    .themed-input {
+      background: var(--surface-input);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+    }
+    .themed-input:focus {
+      outline: none;
+      border-color: #d97706;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+    }
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-dim { color: var(--text-muted); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .tick-flash-up { animation: flashUp 0.65s ease-out; }
+    .tick-flash-down { animation: flashDown 0.65s ease-out; }
+    @keyframes flashUp {
+      0% { box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.45); }
+      100% { box-shadow: var(--shadow-card); }
+    }
+    @keyframes flashDown {
+      0% { box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.45); }
+      100% { box-shadow: var(--shadow-card); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased pb-24 md:pb-6 selection:bg-amber-400/30">
+
+  <!-- Sticky Top Header (Phone-Optimized 2-Row Compact Layout) -->
+  <header class="sticky top-0 z-40 surface-header">
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 space-y-2.5 sm:space-y-0">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="assets/icon-192.png" alt="MetalPulse" class="w-9 h-9 rounded-xl shadow-md object-cover shrink-0" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-main truncate" data-i18n="appTitle">MetalPulse</h1>
+              <span id="liveBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span data-i18n="simActive">SIM LIVE</span>
+              </span>
+            </div>
+            <p class="text-[11px] text-dim truncate hidden sm:block" data-i18n="appSubtitle">Global Spot &amp; Industrial Metal Tracker</p>
+          </div>
+        </div>
+
+        <!-- Desktop Inline Currency + Unit Controls -->
+        <div class="hidden md:flex items-center gap-2">
+          <div class="inline-flex rounded-xl surface-subtle p-1" role="group" aria-label="Currency">
+            <button type="button" data-currency="USD" class="currency-btn px-2.5 py-1 text-xs font-bold rounded-lg transition-all">USD</button>
+            <button type="button" data-currency="MYR" class="currency-btn px-2.5 py-1 text-xs font-bold rounded-lg transition-all">MYR</button>
+            <button type="button" data-currency="CNY" class="currency-btn px-2.5 py-1 text-xs font-bold rounded-lg transition-all">CNY</button>
+            <button type="button" data-currency="SGD" class="currency-btn px-2.5 py-1 text-xs font-bold rounded-lg transition-all">SGD</button>
+          </div>
+          <select id="globalUnitSelect" aria-label="Weight Unit" class="themed-input text-xs font-semibold rounded-xl px-3 py-2 cursor-pointer">
+            <option value="standard" data-i18n="unitStandard">Market Unit (oz / t)</option>
+            <option value="g" data-i18n="unitGram">Per Gram (g)</option>
+            <option value="kg" data-i18n="unitKg">Per Kilogram (kg)</option>
+            <option value="oz_t" data-i18n="unitOz">Per Troy Oz (oz t)</option>
+            <option value="lb" data-i18n="unitLb">Per Pound (lb)</option>
+            <option value="ton" data-i18n="unitTon">Per Metric Ton (t)</option>
+            <option value="tael" data-i18n="unitTael">Per Tael (37.5g / 两)</option>
+          </select>
+        </div>
+
+        <!-- Right Quick Action Buttons (Always visible on Phone & Desktop) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="openApiModalBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl surface-subtle hover:border-emerald-500/40 text-xs font-semibold text-main transition-colors min-h-[38px]" title="Private Twelve Data API Key">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span class="hidden sm:inline" data-i18n="apiBtn">API Key</span>
+            <span id="apiConnectedDot" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          </button>
+          <button id="openFxModalBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-main transition-colors min-h-[38px]">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span data-i18n="fxBtn">FX Rates</span>
+          </button>
+          <button id="themeToggleBtn" type="button" class="inline-flex items-center justify-center w-9 h-9 rounded-xl surface-subtle hover:border-amber-500/40 text-main transition-colors" aria-label="Toggle Theme" title="Light / Dark Theme">
+            <i id="themeIcon" data-lucide="moon" class="w-4 h-4 text-amber-600"></i>
+          </button>
+          <button id="langToggleBtn" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold shadow-sm shadow-amber-500/25 transition-all min-h-[38px]">
+            <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+            <span id="langToggleLabel">中文</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile-Only Compact Currency & Unit Bar -->
+      <div class="flex md:hidden items-center gap-2 pt-0.5">
+        <div class="grid grid-cols-4 flex-1 rounded-xl surface-subtle p-1 gap-0.5" role="group" aria-label="Currency Mobile">
+          <button type="button" data-currency="USD" class="currency-btn py-1.5 text-xs font-bold rounded-lg transition-all text-center">USD</button>
+          <button type="button" data-currency="MYR" class="currency-btn py-1.5 text-xs font-bold rounded-lg transition-all text-center">MYR</button>
+          <button type="button" data-currency="CNY" class="currency-btn py-1.5 text-xs font-bold rounded-lg transition-all text-center">CNY</button>
+          <button type="button" data-currency="SGD" class="currency-btn py-1.5 text-xs font-bold rounded-lg transition-all text-center">SGD</button>
+        </div>
+        <select id="mobileUnitSelect" aria-label="Weight Unit Mobile" class="themed-input text-xs font-semibold rounded-xl px-2.5 py-2 max-w-[130px] cursor-pointer">
+          <option value="standard" data-i18n="unitStandardShort">oz / t</option>
+          <option value="g" data-i18n="unitGram">Gram (g)</option>
+          <option value="kg" data-i18n="unitKg">kg</option>
+          <option value="oz_t" data-i18n="unitOz">oz t</option>
+          <option value="lb" data-i18n="unitLb">lb</option>
+          <option value="ton" data-i18n="unitTon">Metric Ton</option>
+          <option value="tael" data-i18n="unitTael">Tael (两)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Desktop Sub-Navigation Tabs (Hidden on Phone; Phone uses Fixed Bottom Nav) -->
+    <div class="hidden md:block max-w-7xl mx-auto px-6 border-t border-slate-400/15">
+      <nav class="flex items-center gap-1.5 py-2" aria-label="Main Tabs">
+        <button type="button" data-tab="market" class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+          <span data-i18n="tabMarket">Market Prices</span>
+        </button>
+        <button type="button" data-tab="calculator" class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span data-i18n="tabCalculator">Calculator &amp; Purity</span>
+        </button>
+        <button type="button" data-tab="portfolio" class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="briefcase" class="w-4 h-4"></i>
+          <span data-i18n="tabPortfolio">My Holdings</span>
+          <span id="portfolioCountBadge" class="portfolio-count-badge ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700">0</span>
+        </button>
+        <button type="button" data-tab="alerts" class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span data-i18n="tabAlerts">Price Alerts</span>
+          <span id="alertsTriggeredBadge" class="alerts-triggered-badge hidden ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-bold">0</span>
+        </button>
+        <button type="button" data-tab="analytics" class="tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span data-i18n="tabAnalytics">Analytics &amp; Ratios</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5">
+
+    <!-- Market Status & Quick Tools Strip -->
+    <section class="elevated-card rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="text-dim" data-i18n="baselineLabel">Baseline Data:</span>
+          <span id="dataTimestampLabel" class="font-bold text-main">Dec 4, 2026</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums" id="fxQuickStrip"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Smart Presence / Energy-Saving Status Pill -->
+        <div id="powerStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl surface-subtle text-[11px] font-bold text-sub tabular-nums" title="Auto-slows when idle & pauses in background to save battery and network">
+          <span id="powerStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="powerStatusText">Active · 5s</span>
+        </div>
+        <select id="refreshRateSelect" aria-label="Refresh Rate" class="themed-input text-xs font-semibold rounded-xl px-2.5 py-2 cursor-pointer min-h-[38px]">
+          <option value="2000">2s</option>
+          <option value="5000" selected>5s</option>
+          <option value="10000">10s</option>
+          <option value="30000">30s</option>
+        </select>
+        <button id="toggleSimBtn" type="button" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl surface-subtle hover:border-emerald-500/40 text-xs font-semibold text-main transition-colors min-h-[38px]">
+          <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span id="toggleSimLabel" data-i18n="startSim">Smart Auto-Refresh</span>
+        </button>
+        <button id="exportPricesCsvBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl surface-subtle hover:border-sky-500/40 text-xs font-semibold text-main transition-colors min-h-[38px]">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-sky-600"></i>
+          <span data-i18n="exportCsv">Export CSV</span>
+        </button>
+        <button id="resetBaselineBtn" type="button" class="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl surface-subtle hover:border-rose-400/40 text-xs font-semibold text-dim hover:text-main transition-colors min-h-[38px]">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span data-i18n="resetPrices">Reset</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 1: MARKET PRICES -->
+    <section id="view-market" class="tab-view space-y-4 sm:space-y-5">
+      <!-- Live TradingView Ticker Tape (Real-Time Prices Directly from TradingView) -->
+      <div class="elevated-card rounded-2xl overflow-hidden">
+        <div class="px-3.5 py-2 border-b border-slate-400/15 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex items-center gap-1.5 font-bold text-main">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span data-i18n="tvTickerTitle">Live TradingView Spot Feed (Real-Time)</span>
+          </div>
+          <span class="text-dim" data-i18n="tvTickerNote">Cards below show multi-currency (USD/MYR/CNY/SGD) &amp; unit conversions</span>
+        </div>
+        <div id="tvTickerContainer" class="w-full min-h-[46px]"></div>
+      </div>
+
+      <!-- KPI Summary Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5" id="marketKpiGrid"></div>
+
+      <!-- Filter, Search, Sort & Layout Bar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <!-- Horizontally Scrollable Category Pills on Mobile -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-cat="all" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0" data-i18n="catAll">All Metals (15)</button>
+          <button type="button" data-cat="core" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0" data-i18n="catCore">Core 5</button>
+          <button type="button" data-cat="precious" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0" data-i18n="catPrecious">Precious</button>
+          <button type="button" data-cat="industrial" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0" data-i18n="catIndustrial">Industrial</button>
+          <button type="button" data-cat="watchlist" class="cat-btn inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0">
+            <i data-lucide="star" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span data-i18n="catWatchlist">My Focus</span>
+            <span id="watchlistCountBadge" class="text-[10px] opacity-80">(0)</span>
+          </button>
+        </div>
+
+        <!-- Search + Sort + View Toggle -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 sm:flex-initial">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-dim absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="metalSearchInput" type="text" placeholder="Search Gold, 铜, Al..." class="themed-input w-full sm:w-52 rounded-xl pl-8 pr-3 py-2 text-sm sm:text-xs" />
+          </div>
+          <select id="sortSelect" aria-label="Sort metals" class="themed-input text-xs font-semibold rounded-xl px-2.5 py-2 cursor-pointer max-w-[140px] sm:max-w-none">
+            <option value="default" data-i18n="sortDefault">Sort: Focus First (★)</option>
+            <option value="change_desc" data-i18n="sortGain">Top Gainers</option>
+            <option value="change_asc" data-i18n="sortLoss">Top Losers</option>
+            <option value="price_desc" data-i18n="sortPriceDesc">Price: High → Low</option>
+            <option value="price_asc" data-i18n="sortPriceAsc">Price: Low → High</option>
+          </select>
+          <div class="inline-flex rounded-xl surface-subtle p-0.5 shrink-0">
+            <button id="viewCardsBtn" type="button" class="p-2 rounded-lg text-xs font-medium transition-colors" title="Cards View">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            </button>
+            <button id="viewTableBtn" type="button" class="p-2 rounded-lg text-xs font-medium transition-colors" title="4-Currency Matrix Table">
+              <i data-lucide="table" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cards Container (Each card has its own trend graph!) -->
+      <div id="metalCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4"></div>
+
+      <!-- 4-Currency Comparison Table Container -->
+      <div id="metalMatrixTableWrap" class="hidden elevated-card rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-400/15 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-main" data-i18n="matrixTitle">Multi-Currency Comparison Matrix</h2>
+          <span class="text-xs text-dim" id="matrixUnitHint"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-400/15 surface-subtle text-dim text-xs uppercase tracking-wider">
+                <th class="py-3 px-4 font-bold" data-i18n="colMetal">Metal</th>
+                <th class="py-3 px-3 font-bold text-right">USD ($)</th>
+                <th class="py-3 px-3 font-bold text-right">MYR (RM)</th>
+                <th class="py-3 px-3 font-bold text-right">CNY (¥)</th>
+                <th class="py-3 px-3 font-bold text-right">SGD (S$)</th>
+                <th class="py-3 px-3 font-bold text-right" data-i18n="colChange">24h %</th>
+                <th class="py-3 px-4 font-bold text-right" data-i18n="colActions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="metalMatrixTbody" class="divide-y divide-slate-400/15 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CALCULATOR & PURITY -->
+    <section id="view-calculator" class="tab-view hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="lg:col-span-5 elevated-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+              <i data-lucide="calculator" class="w-4 h-4 text-amber-600"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-main" data-i18n="calcTitle">Metal Value &amp; Purity Calculator</h2>
+              <p class="text-xs text-dim" data-i18n="calcSubtitle">Instant conversion across USD, MYR, CNY &amp; SGD</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="calcMetalSelect" class="block text-xs font-semibold text-sub mb-1" data-i18n="selectMetal">Select Metal</label>
+              <select id="calcMetalSelect" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm font-medium"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="calcQtyInput" class="block text-xs font-semibold text-sub mb-1" data-i18n="weightQty">Weight / Quantity</label>
+                <input id="calcQtyInput" type="number" min="0" step="any" value="10" class="themed-input w-full rounded-xl px-3 py-2.5 text-base sm:text-sm font-semibold tabular-nums" />
+              </div>
+              <div>
+                <label for="calcUnitSelect" class="block text-xs font-semibold text-sub mb-1" data-i18n="weightUnit">Unit</label>
+                <select id="calcUnitSelect" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm font-medium">
+                  <option value="g" data-i18n="unitGram">Gram (g)</option>
+                  <option value="kg" data-i18n="unitKg">Kilogram (kg)</option>
+                  <option value="oz_t" data-i18n="unitOz">Troy Ounce (oz t)</option>
+                  <option value="tael" data-i18n="unitTael">Tael (37.5g / 两)</option>
+                  <option value="lb" data-i18n="unitLb">Pound (lb)</option>
+                  <option value="ton" data-i18n="unitTon">Metric Ton (t)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="calcPurityWrap">
+              <label for="calcPuritySelect" class="block text-xs font-semibold text-sub mb-1" data-i18n="purityLabel">Purity / Karat (Precious Metals)</label>
+              <select id="calcPuritySelect" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm font-medium">
+                <option value="1" data-i18n="purity999">24K / 999.9 Pure (100%)</option>
+                <option value="0.916" data-i18n="purity916">22K / 916 Gold (91.6%)</option>
+                <option value="0.835" data-i18n="purity835">20K / 835 (83.5%)</option>
+                <option value="0.75" data-i18n="purity750">18K / 750 (75.0%)</option>
+                <option value="0.585" data-i18n="purity585">14K / 585 (58.5%)</option>
+                <option value="0.925" data-i18n="purity925">925 Sterling Silver (92.5%)</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="calcSpreadRange" class="text-xs font-semibold text-sub" data-i18n="spreadLabel">Dealer Spread / Premium (%)</label>
+                <span id="calcSpreadDisplay" class="text-xs font-extrabold text-amber-600 tabular-nums">0.0%</span>
+              </div>
+              <input id="calcSpreadRange" type="range" min="-15" max="25" step="0.5" value="0" class="w-full accent-amber-500 cursor-pointer" />
+              <div class="flex justify-between text-[11px] text-dim mt-0.5">
+                <span data-i18n="spreadBuyback">-15% (Buyback)</span>
+                <span>0% (Spot)</span>
+                <span data-i18n="spreadRetail">+25% (Retail)</span>
+              </div>
+            </div>
+
+            <div class="pt-1">
+              <p class="text-[11px] font-semibold text-dim mb-1.5" data-i18n="quickPresets">Quick Presets:</p>
+              <div class="flex flex-wrap gap-1.5" id="calcPresetBtns">
+                <button type="button" data-preset-qty="1" data-preset-unit="g" class="px-3 py-1.5 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-main transition-colors">1 g</button>
+                <button type="button" data-preset-qty="10" data-preset-unit="g" class="px-3 py-1.5 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-main transition-colors">10 g</button>
+                <button type="button" data-preset-qty="1" data-preset-unit="oz_t" class="px-3 py-1.5 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-main transition-colors">1 oz t</button>
+                <button type="button" data-preset-qty="1" data-preset-unit="tael" class="px-3 py-1.5 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-main transition-colors">1 两 (37.5g)</button>
+                <button type="button" data-preset-qty="1" data-preset-unit="kg" class="px-3 py-1.5 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-main transition-colors">1 kg</button>
+                <button type="button" data-preset-qty="1" data-preset-unit="ton" class="px-3 py-1.5 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-main transition-colors">1 Ton</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-4">
+          <div class="elevated-card rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-main" data-i18n="calcResultsTitle">Estimated Value Across Currencies</h3>
+                <p class="text-xs text-dim" id="calcSummaryLine"></p>
+              </div>
+              <button id="copyCalcSummaryBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-main transition-colors shrink-0">
+                <i data-lucide="copy" class="w-3.5 h-3.5 text-amber-600"></i>
+                <span data-i18n="copyResult">Copy</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="calcCurrencyCards"></div>
+          </div>
+
+          <div class="elevated-card rounded-2xl p-4 sm:p-5">
+            <h3 class="text-sm font-bold text-main mb-3" data-i18n="unitRefTitle">Selected Metal Spot Price Breakdown</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs tabular-nums" id="calcUnitBreakdown"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PORTFOLIO / HOLDINGS -->
+    <section id="view-portfolio" class="tab-view hidden space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4" id="portfolioKpiStrip"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="lg:col-span-4 elevated-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-main" data-i18n="addHoldingTitle">Add Metal Holding</h2>
+            <button id="loadDemoPortfolioBtn" type="button" class="text-xs text-amber-600 hover:text-amber-500 font-bold underline underline-offset-2" data-i18n="loadSample">Load Sample</button>
+          </div>
+          <form id="addHoldingForm" class="space-y-3">
+            <div>
+              <label for="holdMetal" class="block text-xs font-semibold text-sub mb-1" data-i18n="selectMetal">Metal</label>
+              <select id="holdMetal" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="holdQty" class="block text-xs font-semibold text-sub mb-1" data-i18n="weightQty">Quantity</label>
+                <input id="holdQty" type="number" min="0.0001" step="any" required placeholder="e.g. 50" class="themed-input w-full rounded-xl px-3 py-2.5 text-base sm:text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="holdUnit" class="block text-xs font-semibold text-sub mb-1" data-i18n="weightUnit">Unit</label>
+                <select id="holdUnit" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm">
+                  <option value="g" data-i18n="unitGram">Gram (g)</option>
+                  <option value="kg" data-i18n="unitKg">Kilogram (kg)</option>
+                  <option value="oz_t" data-i18n="unitOz">Troy Oz (oz t)</option>
+                  <option value="tael" data-i18n="unitTael">Tael (37.5g)</option>
+                  <option value="lb" data-i18n="unitLb">Pound (lb)</option>
+                  <option value="ton" data-i18n="unitTon">Metric Ton (t)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="holdBuyPrice" class="block text-xs font-semibold text-sub mb-1" data-i18n="buyPricePerUnit">Avg Buy Price / Unit</label>
+                <input id="holdBuyPrice" type="number" min="0" step="any" required placeholder="e.g. 480" class="themed-input w-full rounded-xl px-3 py-2.5 text-base sm:text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="holdCurrency" class="block text-xs font-semibold text-sub mb-1" data-i18n="buyCurrency">Currency</label>
+                <select id="holdCurrency" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm">
+                  <option value="MYR">MYR (RM)</option>
+                  <option value="USD">USD ($)</option>
+                  <option value="CNY">CNY (¥)</option>
+                  <option value="SGD">SGD (S$)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="holdNote" class="block text-xs font-semibold text-sub mb-1" data-i18n="holdNote">Note (optional)</label>
+              <input id="holdNote" type="text" placeholder="e.g. 999.9 Gold Bar / Warehouse Stock" class="themed-input w-full rounded-xl px-3 py-2.5 text-base sm:text-sm" />
+            </div>
+            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span data-i18n="addHoldingBtn">Add to Portfolio</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-8 space-y-4">
+          <div class="elevated-card rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-main" data-i18n="holdingsListTitle">Your Tracked Holdings</h3>
+              <div class="flex items-center gap-2">
+                <button id="exportPortfolioCsvBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl surface-subtle text-xs font-semibold text-main">
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-sky-600"></i>
+                  <span data-i18n="exportCsv">Export CSV</span>
+                </button>
+                <button id="clearPortfolioBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl surface-subtle hover:text-rose-600 text-xs font-semibold text-dim">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  <span data-i18n="clearAll">Clear</span>
+                </button>
+              </div>
+            </div>
+            <div id="holdingsListContainer"></div>
+          </div>
+
+          <div class="elevated-card rounded-2xl p-4 sm:p-5">
+            <h3 class="text-sm font-bold text-main mb-3" data-i18n="allocationChartTitle">Portfolio Allocation by Value</h3>
+            <div id="portfolioChartEmpty" class="text-center py-8 text-xs text-dim" data-i18n="allocationEmpty">Add holdings to visualize your metal allocation breakdown.</div>
+            <div id="portfolioChartWrap" class="hidden relative h-64">
+              <canvas id="portfolioDonutChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PRICE ALERTS -->
+    <section id="view-alerts" class="tab-view hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="lg:col-span-5 elevated-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-main" data-i18n="createAlertTitle">Create Price Target Alert</h2>
+            <p class="text-xs text-dim mt-0.5" data-i18n="createAlertSub">Triggers automatically on manual quote edits or Live Tick Simulation</p>
+          </div>
+          <form id="createAlertForm" class="space-y-3">
+            <div>
+              <label for="alertMetal" class="block text-xs font-semibold text-sub mb-1" data-i18n="selectMetal">Metal</label>
+              <select id="alertMetal" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="alertCondition" class="block text-xs font-semibold text-sub mb-1" data-i18n="alertCond">Condition</label>
+                <select id="alertCondition" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm">
+                  <option value="above" data-i18n="condAbove">Price Rises Above (≥)</option>
+                  <option value="below" data-i18n="condBelow">Price Drops Below (≤)</option>
+                </select>
+              </div>
+              <div>
+                <label for="alertCurrency" class="block text-xs font-semibold text-sub mb-1" data-i18n="buyCurrency">Currency</label>
+                <select id="alertCurrency" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm">
+                  <option value="USD">USD ($)</option>
+                  <option value="MYR">MYR (RM)</option>
+                  <option value="CNY">CNY (¥)</option>
+                  <option value="SGD">SGD (S$)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="alertTarget" class="block text-xs font-semibold text-sub mb-1" data-i18n="alertTargetPrice">Target Price</label>
+                <input id="alertTarget" type="number" min="0" step="any" required class="themed-input w-full rounded-xl px-3 py-2.5 text-base sm:text-sm tabular-nums" />
+              </div>
+              <div>
+                <label for="alertUnit" class="block text-xs font-semibold text-sub mb-1" data-i18n="weightUnit">Unit</label>
+                <select id="alertUnit" class="themed-input w-full rounded-xl px-3 py-2.5 text-sm">
+                  <option value="oz_t" data-i18n="unitOz">Troy Oz (oz t)</option>
+                  <option value="g" data-i18n="unitGram">Gram (g)</option>
+                  <option value="kg" data-i18n="unitKg">Kilogram (kg)</option>
+                  <option value="ton" data-i18n="unitTon">Metric Ton (t)</option>
+                  <option value="lb" data-i18n="unitLb">Pound (lb)</option>
+                </select>
+              </div>
+            </div>
+            <p class="text-[11px] font-semibold text-amber-600 tabular-nums" id="alertCurrentRef"></p>
+            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-sm shadow-md shadow-amber-500/20 transition-all flex items-center justify-center gap-1.5">
+              <i data-lucide="bell-plus" class="w-4 h-4"></i>
+              <span data-i18n="addAlertBtn">Set Price Alert</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 elevated-card rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-main" data-i18n="activeAlertsTitle">Active &amp; Triggered Alerts</h3>
+            <span class="text-xs font-bold text-dim" id="alertsSummaryCount"></span>
+          </div>
+          <div id="alertsListContainer" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ANALYTICS & RATIOS -->
+    <section id="view-analytics" class="tab-view hidden space-y-4 sm:space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5" id="ratioCardsGrid"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <div class="elevated-card rounded-2xl p-4 sm:p-5">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-main" data-i18n="chart24hTitle">24-Hour Price Change (%) Across Tracked Metals</h3>
+            <p class="text-xs text-dim" data-i18n="chart24hSub">Grounded Dec 3–4, 2026 spot &amp; LME settlement changes</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="changeBarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="elevated-card rounded-2xl p-4 sm:p-5">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold text-main" data-i18n="chartIronTitle">Iron Ore (62% Fe) Multi-Period Performance</h3>
+            <p class="text-xs text-dim" data-i18n="chartIronSub">Verified 1-Week, 1-Month, YTD &amp; 1-Year return (%) — Market Index</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="ironPerfChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="elevated-card rounded-2xl p-4 sm:p-5">
+        <div class="mb-4">
+          <h3 class="text-sm font-bold text-main" data-i18n="intradayTitle">Verified Intraday Trading Range (Low — Spot — High)</h3>
+          <p class="text-xs text-dim" data-i18n="intradaySub">Kitco spot range converted into your active currency &amp; unit</p>
+        </div>
+        <div id="intradayRangeList" class="space-y-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="py-4 px-4 sm:px-6 text-center text-[11px] text-dim">
+    <span data-i18n="footerNote">Baseline quotes &amp; historical points sourced from Kitco, Markets Insider, Westmetall (LME), Trading Economics, USA Gold, KME, Investing.com &amp; Google Finance (Dec 2026).</span>
+  </footer>
+
+  <!-- Fixed Mobile Bottom Navigation Bar (Phone Ergonomics) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 surface-bottom-nav" aria-label="Mobile Navigation">
+    <div class="grid grid-cols-5 px-1.5 py-1.5">
+      <button type="button" data-tab="market" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-all">
+        <i data-lucide="trending-up" class="w-5 h-5"></i>
+        <span data-i18n="mobMarket">Market</span>
+      </button>
+      <button type="button" data-tab="calculator" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-all">
+        <i data-lucide="calculator" class="w-5 h-5"></i>
+        <span data-i18n="mobCalc">Calc</span>
+      </button>
+      <button type="button" data-tab="portfolio" class="mobile-tab-btn relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-all">
+        <i data-lucide="briefcase" class="w-5 h-5"></i>
+        <span data-i18n="mobHoldings">Holdings</span>
+        <span class="portfolio-count-badge absolute top-0.5 right-2.5 px-1.5 rounded-full text-[9px] font-extrabold bg-amber-500 text-white">0</span>
+      </button>
+      <button type="button" data-tab="alerts" class="mobile-tab-btn relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-all">
+        <i data-lucide="bell" class="w-5 h-5"></i>
+        <span data-i18n="mobAlerts">Alerts</span>
+        <span class="alerts-triggered-badge hidden absolute top-0.5 right-2.5 px-1.5 rounded-full text-[9px] font-extrabold bg-rose-500 text-white">0</span>
+      </button>
+      <button type="button" data-tab="analytics" class="mobile-tab-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-all">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span data-i18n="mobAnalytics">Charts</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL / MOBILE BOTTOM SHEET: Interactive Metal Price Chart -->
+  <div id="metalChartModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style="background: var(--modal-backdrop); backdrop-filter: blur(4px);">
+    <div class="elevated-card w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden"></div>
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="chartModalBadge" class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-extrabold text-sm shadow-md shrink-0"></div>
+          <div>
+            <h3 class="text-lg font-extrabold text-main" id="chartModalTitle">Gold (XAU)</h3>
+            <p class="text-xs text-dim" id="chartModalSub"></p>
+          </div>
+        </div>
+        <button id="closeChartModalBtn" type="button" class="p-2 rounded-xl surface-subtle text-dim hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Current Price + Period Stats -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 tabular-nums" id="chartModalStats"></div>
+
+      <!-- Chart Mode Switcher: TradingView Live vs Multi-Currency Trend -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex rounded-xl surface-subtle p-1 gap-1">
+          <button id="chartModeTvBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all" data-i18n="chartModeTv">TradingView Live</button>
+          <button id="chartModeTrendBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all" data-i18n="chartModeTrend">Multi-Currency Trend</button>
+        </div>
+        <span class="text-[11px] font-semibold text-amber-600" id="chartModalUnitBadge"></span>
+      </div>
+
+      <!-- TradingView Live Chart Container (unmounted on close to save battery/network) -->
+      <div id="tvWidgetWrap" class="surface-subtle rounded-2xl overflow-hidden">
+        <div id="tvWidgetContainer" class="w-full h-72 sm:h-80"></div>
+        <div class="px-3 py-2 border-t border-slate-400/15 flex flex-wrap items-center justify-between gap-2 text-[11px] text-dim">
+          <span id="tvSymbolLabel">TradingView: OANDA:XAUUSD</span>
+          <a id="tvExternalLink" href="https://www.tradingview.com/symbols/XAUUSD/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-bold text-amber-600 hover:underline">
+            <span data-i18n="openTvApp">Open on TradingView ↗</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Full Interactive Chart.js Area Graph (Multi-Currency & Unit) -->
+      <div id="localChartWrap" class="hidden surface-subtle rounded-2xl p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold text-sub" data-i18n="trendChartTitle">Historical Price Trend (Grounded Milestones)</span>
+          <a id="localTvLink" href="https://www.tradingview.com/markets/futures/quotes-metals/" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-amber-600 hover:underline" data-i18n="openTvApp">Open on TradingView ↗</a>
+        </div>
+        <p id="exchangeLockNote" class="hidden text-[11px] text-dim mb-2.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25"></p>
+        <div class="relative h-64 sm:h-72">
+          <canvas id="metalDetailChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Quick Modal Actions -->
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="chartModalCalcBtn" type="button" class="py-2.5 px-3 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-bold text-main flex items-center justify-center gap-1.5">
+          <i data-lucide="calculator" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span data-i18n="calcBtn">Calc</span>
+        </button>
+        <button id="chartModalAlertBtn" type="button" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+          <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+          <span data-i18n="alertBtn">Alert</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FX Rates Editor & Live Fetch -->
+  <div id="fxModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style="background: var(--modal-backdrop); backdrop-filter: blur(4px);">
+    <div class="elevated-card w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden"></div>
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-main" data-i18n="fxModalTitle">Exchange Rates (Base: 1 USD)</h3>
+        <button id="closeFxModalBtn" type="button" class="p-1.5 rounded-xl surface-subtle text-dim hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-dim" data-i18n="fxModalDesc">Customize rates for your local bank/dealer or fetch latest public rates.</p>
+
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <label for="fxMyrInput" class="text-xs font-bold text-main w-28">1 USD → MYR</label>
+          <input id="fxMyrInput" type="number" step="0.0001" min="0.0001" class="themed-input flex-1 rounded-xl px-3 py-2.5 text-base sm:text-sm tabular-nums" />
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <label for="fxCnyInput" class="text-xs font-bold text-main w-28">1 USD → CNY</label>
+          <input id="fxCnyInput" type="number" step="0.0001" min="0.0001" class="themed-input flex-1 rounded-xl px-3 py-2.5 text-base sm:text-sm tabular-nums" />
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <label for="fxSgdInput" class="text-xs font-bold text-main w-28">1 USD → SGD</label>
+          <input id="fxSgdInput" type="number" step="0.0001" min="0.0001" class="themed-input flex-1 rounded-xl px-3 py-2.5 text-base sm:text-sm tabular-nums" />
+        </div>
+      </div>
+
+      <div id="fxFetchStatus" class="hidden text-xs rounded-xl px-3 py-2"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-400/15">
+        <button id="fetchLiveFxBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-bold text-sky-600 transition-colors">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span data-i18n="fetchLiveFx">Fetch Live FX</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="resetFxBtn" type="button" class="px-3 py-2.5 rounded-xl surface-subtle text-xs font-semibold text-sub" data-i18n="resetDefault">Default</button>
+          <button id="saveFxBtn" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-sm" data-i18n="saveBtn">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!-- MODAL: Private Twelve Data API Key & Free-Tier Quota Guard -->
+  <div id="apiModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" style="background: var(--modal-backdrop); backdrop-filter: blur(4px);">
+    <div class="elevated-card w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="w-10 h-1 rounded-full bg-slate-400/40 mx-auto sm:hidden"></div>
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+            <i data-lucide="key-round" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-main" data-i18n="apiModalTitle">Private Twelve Data API</h3>
+        </div>
+        <button id="closeApiModalBtn" type="button" class="p-1.5 rounded-xl surface-subtle text-dim hover:text-main">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-dim leading-relaxed" data-i18n="apiModalDesc">
+        Safe for GitHub Pages: your key is stored only in this browser's localStorage (never in the code). Auto-refresh locks to a Free-Tier Safe schedule so you never exceed Twelve Data's 800 credits/day limit.
+      </p>
+
+      <div class="space-y-2.5">
+        <label for="tdApiKeyInput" class="block text-xs font-bold text-sub" data-i18n="apiKeyLabel">Twelve Data API Key</label>
+        <div class="relative">
+          <input id="tdApiKeyInput" type="password" autocomplete="off" placeholder="Paste your Twelve Data API key..." class="themed-input w-full rounded-xl pl-3 pr-10 py-2.5 text-base sm:text-sm font-mono" />
+          <button id="toggleApiKeyVisBtn" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-dim hover:text-main" aria-label="Show/Hide Key">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Free-Tier Safe Quota Box -->
+      <div class="surface-subtle rounded-2xl p-3.5 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-main" data-i18n="apiQuotaTitle">Free-Tier Quota Guard (UTC Day)</span>
+          <span id="apiQuotaCounter" class="font-extrabold text-emerald-600 tabular-nums">0 / 750</span>
+        </div>
+        <div class="h-2 w-full bg-slate-400/20 rounded-full overflow-hidden">
+          <div id="apiQuotaBar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div>
+        </div>
+        <div class="text-[11px] text-dim space-y-0.5">
+          <div data-i18n="apiSafeRules">• 5 credits/sync (Gold, Silver, Platinum, Palladium, Copper)</div>
+          <div data-i18n="apiSafeSchedule">• Fixed Safe Rate: 2m Active / 5m Idle / Paused in Background</div>
+          <div data-i18n="apiSafeStop">• Auto-stops at 750/800 daily credits (guaranteed $0)</div>
+        </div>
+      </div>
+
+      <div id="apiSyncStatus" class="hidden text-xs rounded-xl px-3 py-2"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-400/15">
+        <button id="syncTwelveDataNowBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-700 dark:text-emerald-300 transition-colors">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span data-i18n="syncNowBtn">Sync Now</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="clearApiKeyBtn" type="button" class="px-3 py-2.5 rounded-xl surface-subtle text-xs font-semibold text-rose-600" data-i18n="removeKeyBtn">Remove</button>
+          <button id="saveApiKeyBtn" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-sm" data-i18n="saveBtn">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-20 md:bottom-5 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script src="config.js" onerror="void 0"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. GROUNDED REAL-WORLD BASELINE & HISTORICAL DATA (Dec 2026)
+      // ============================================================
+      const BASELINE_FX = {
+        USD: 1.0,
+        MYR: 4.1754,
+        CNY: 6.6604,
+        SGD: 1.2949
+      };
+
+      const CURRENCY_META = {
+        USD: { symbol: '$', flag: '🇺🇸', nameEn: 'US Dollar', nameZh: '美元' },
+        MYR: { symbol: 'RM', flag: '🇲🇾', nameEn: 'Malaysian Ringgit', nameZh: '马来西亚令吉' },
+        CNY: { symbol: '¥', flag: '🇨🇳', nameEn: 'Chinese Yuan', nameZh: '人民币' },
+        SGD: { symbol: 'S$', flag: '🇸🇬', nameEn: 'Singapore Dollar', nameZh: '新加坡元' }
+      };
+
+      const UNIT_GRAMS = {
+        g: 1,
+        kg: 1000,
+        oz_t: 31.1034768,
+        lb: 453.59237,
+        ton: 1000000,
+        tael: 37.5
+      };
+
+      const BASELINE_METALS = [
+        {
+          id: 'gold', tvSymbol: 'OANDA:XAUUSD', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/XAUUSD/', symbol: 'XAU', core: true, category: 'precious',
+          nameEn: 'Gold', nameZh: '黄金',
+          marketUnit: 'oz_t', spotUsd: 3740.40, changeUsd: 7.70, changePct: 0.21,
+          lowUsd: 3637.40, highUsd: 3778.30,
+          source: 'Kitco / USA Gold / Trading Economics',
+          accent: '#d97706', badgeBg: 'from-amber-400 via-amber-500 to-yellow-600',
+          historyLabelsEn: ['Jan 11', '1M Ago', 'Nov Low', '1W Ago', 'Dec 3', 'Now'],
+          historyLabelsZh: ['1月11日', '1月前', '11月低点', '1周前', '12月3日', '当前'],
+          historyUsd: [4509.84, 4060.47, 3627.87, 3641.10, 3728.19, 3740.40]
+        },
+        {
+          id: 'silver', tvSymbol: 'OANDA:XAGUSD', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/XAGUSD/', symbol: 'XAG', core: true, category: 'precious',
+          nameEn: 'Silver', nameZh: '白银',
+          marketUnit: 'oz_t', spotUsd: 45.77, changeUsd: -0.04, changePct: -0.09,
+          lowUsd: 44.02, highUsd: 46.89,
+          source: 'Kitco / USA Gold / Trading Economics',
+          accent: '#64748b', badgeBg: 'from-slate-400 via-slate-500 to-slate-600',
+          historyLabelsEn: ['1Y Ago', '1M Ago', 'Nov Low', 'Day Low', 'Dec 3', 'Now'],
+          historyLabelsZh: ['1年前', '1月前', '11月低点', '日内低点', '12月3日', '当前'],
+          historyUsd: [57.09, 52.25, 43.34, 44.02, 45.63, 45.77]
+        },
+        {
+          id: 'copper', tvSymbol: 'CAPITALCOM:COPPER', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/XCUUSD/', symbol: 'Cu', core: true, category: 'industrial',
+          nameEn: 'Copper', nameZh: '铜',
+          marketUnit: 'lb', spotUsd: 5.58, changeUsd: -0.02, changePct: -0.35,
+          lowUsd: 5.56, highUsd: 5.60,
+          source: 'Kitco / TradingView (USD/lb)',
+          accent: '#ea580c', badgeBg: 'from-orange-500 via-orange-600 to-red-600',
+          historyLabelsEn: ['1Y Ago', '1M Ago', 'Dec 2', 'Dec 3', 'Now'],
+          historyLabelsZh: ['1年前', '1月前', '12月2日', '12月3日', '当前'],
+          historyUsd: [5.28, 6.38, 5.58, 5.58, 5.58]
+        },
+        {
+          id: 'aluminium', tvSymbol: 'CAPITALCOM:ALUMINUM', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/ALUMINUM/', symbol: 'Al', core: true, category: 'industrial',
+          nameEn: 'Aluminium', nameZh: '铝',
+          marketUnit: 'ton', spotUsd: 2841.00, changeUsd: -12.45, changePct: -0.44,
+          lowUsd: null, highUsd: null,
+          source: 'LME / Markets Insider / Trading Economics',
+          accent: '#0284c7', badgeBg: 'from-sky-400 via-sky-500 to-blue-600',
+          historyLabelsEn: ['1Y Ago', 'Oct 2026', 'Nov 18', 'Nov 25', 'Dec 2', 'Now'],
+          historyLabelsZh: ['1年前', '10月', '11月18日', '11月25日', '12月2日', '当前'],
+          historyUsd: [2809.45, 3025.65, 2819.00, 2800.00, 2904.50, 2841.00]
+        },
+        {
+          id: 'iron', tvSymbol: 'NYSE:VALE', tvEmbeddable: false, tvProxyLabel: 'VALE (Iron Ore Proxy)', tvUrl: 'https://www.tradingview.com/symbols/SGX-FEF1!/', symbol: 'Fe', core: true, category: 'industrial',
+          nameEn: 'Iron Ore (62%)', nameZh: '铁矿石 (62%)',
+          marketUnit: 'ton', spotUsd: 92.58, changeUsd: 0.85, changePct: 0.92,
+          lowUsd: null, highUsd: null,
+          source: 'Investing.com / Market Index / World Bank',
+          accent: '#e11d48', badgeBg: 'from-rose-500 via-red-600 to-stone-700',
+          historyLabelsEn: ['1Y Ago', 'Sep 4', 'Sep 28', 'Oct Avg', 'Nov 2', 'Dec 3', 'Now'],
+          historyLabelsZh: ['1年前', '9月4日', '9月28日', '10月均价', '11月2日', '12月3日', '当前'],
+          historyUsd: [107.88, 99.57, 96.92, 90.80, 91.25, 91.95, 92.58]
+        },
+        {
+          id: 'platinum', tvSymbol: 'OANDA:XPTUSD', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/XPTUSD/', symbol: 'XPT', core: false, category: 'precious',
+          nameEn: 'Platinum', nameZh: '铂金',
+          marketUnit: 'oz_t', spotUsd: 1359.00, changeUsd: -1.00, changePct: -0.07,
+          lowUsd: 1313.00, highUsd: 1387.00,
+          source: 'Kitco / USA Gold / Trading Economics',
+          accent: '#6366f1', badgeBg: 'from-indigo-400 via-indigo-500 to-slate-600',
+          historyLabelsEn: ['1Y Ago', '1M Ago', 'Nov Low', 'Dec 3', 'Prev', 'Now'],
+          historyLabelsZh: ['1年前', '1月前', '11月低点', '12月3日', '前收', '当前'],
+          historyUsd: [1683.84, 1498.17, 1314.50, 1353.30, 1360.00, 1359.00]
+        },
+        {
+          id: 'nickel', tvSymbol: 'CAPITALCOM:NICKEL', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/NICKEL/', symbol: 'Ni', core: false, category: 'industrial',
+          nameEn: 'Nickel', nameZh: '镍',
+          marketUnit: 'ton', spotUsd: 15687.50, changeUsd: -78.00, changePct: -0.49,
+          lowUsd: null, highUsd: null,
+          source: 'LME / Westmetall / Trading Economics',
+          accent: '#0d9488', badgeBg: 'from-teal-400 via-teal-500 to-emerald-600',
+          historyLabelsEn: ['Jan 2026', 'Feb 2026', 'Sep High', 'Oct 23', 'Nov 24', 'Dec 2', 'Now'],
+          historyLabelsZh: ['1月', '2月', '9月高点', '10月23日', '11月24日', '12月2日', '当前'],
+          historyUsd: [18500.00, 17600.00, 16340.00, 15300.00, 15164.00, 16020.00, 15687.50]
+        },
+        {
+          id: 'zinc', tvSymbol: 'CAPITALCOM:ZINC', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/ZINC/', symbol: 'Zn', core: false, category: 'industrial',
+          nameEn: 'Zinc', nameZh: '锌',
+          marketUnit: 'ton', spotUsd: 3517.05, changeUsd: -28.00, changePct: -0.79,
+          lowUsd: null, highUsd: null,
+          source: 'LME / KME / Westmetall',
+          accent: '#2563eb', badgeBg: 'from-blue-500 via-indigo-500 to-indigo-700',
+          historyLabelsEn: ['Sep 30', 'Oct 15', 'Oct 29', 'Nov 13', 'Nov 25', 'Dec 2', 'Now'],
+          historyLabelsZh: ['9月30日', '10月15日', '10月29日', '11月13日', '11月25日', '12月2日', '当前'],
+          historyUsd: [3954.00, 3724.00, 3980.00, 3745.00, 3520.50, 3706.00, 3517.05]
+        },
+        {
+          id: 'tin', tvSymbol: 'AMEX:DBB', tvEmbeddable: false, tvProxyLabel: 'DBB (Base Metals ETF)', tvUrl: 'https://www.tradingview.com/markets/futures/quotes-metals/', symbol: 'Sn', core: false, category: 'industrial',
+          nameEn: 'Tin', nameZh: '锡',
+          marketUnit: 'ton', spotUsd: 42546.00, changeUsd: 1627.00, changePct: 3.98,
+          lowUsd: null, highUsd: null,
+          source: 'LME / KME / Westmetall',
+          accent: '#9333ea', badgeBg: 'from-purple-500 via-fuchsia-500 to-purple-700',
+          historyLabelsEn: ['Oct 1', 'Oct 15', 'Oct 30', 'Nov 13', 'Nov 24', 'Dec 2', 'Now'],
+          historyLabelsZh: ['10月1日', '10月15日', '10月30日', '11月13日', '11月24日', '12月2日', '当前'],
+          historyUsd: [54400.00, 50100.00, 48795.00, 48295.00, 40825.00, 41000.00, 42546.00]
+        },
+        {
+          id: 'pig_iron', tvSymbol: 'AMEX:SLX', tvEmbeddable: false, tvProxyLabel: 'SLX (Steel & Iron ETF)', tvUrl: 'https://www.tradingview.com/markets/futures/quotes-metals/', symbol: 'Fe', core: true, category: 'industrial',
+          nameEn: 'Pure Iron / Pig Iron', nameZh: '生铁 / 纯铁基准',
+          marketUnit: 'ton', spotUsd: 445.00, changeUsd: 2.50, changePct: 0.56,
+          lowUsd: null, highUsd: null,
+          source: 'FOB Brazil Benchmark / EMR',
+          accent: '#475569', badgeBg: 'from-slate-500 via-zinc-600 to-slate-800',
+          historyLabelsEn: ['Jan 2026', 'Feb', 'Mar', 'May', 'Jun', 'Aug', 'Now'],
+          historyLabelsZh: ['1月', '2月', '3月', '5月', '6月', '8月', '当前'],
+          historyUsd: [410.00, 430.00, 455.00, 480.00, 495.00, 475.00, 445.00]
+        },
+        {
+          id: 'steel_hrc', tvSymbol: 'AMEX:SLX', tvEmbeddable: false, tvProxyLabel: 'SLX (Steel ETF)', tvUrl: 'https://www.tradingview.com/markets/futures/quotes-metals/', symbol: 'HRC', core: false, category: 'industrial',
+          nameEn: 'HRC Steel Coil', nameZh: '热轧钢卷',
+          marketUnit: 'ton', spotUsd: 1463.00, changeUsd: 11.00, changePct: 0.76,
+          lowUsd: null, highUsd: null,
+          source: 'Trading Economics / Investing.com',
+          accent: '#334155', badgeBg: 'from-zinc-500 via-slate-600 to-zinc-800',
+          historyLabelsEn: ['1Y Ago', 'Jul 24', 'Sep 3', 'Oct 30', 'Nov 19', 'Now'],
+          historyLabelsZh: ['1年前', '7月24日', '9月3日', '10月30日', '11月19日', '当前'],
+          historyUsd: [906.00, 1200.00, 1229.00, 1429.00, 1445.00, 1463.00]
+        },
+        {
+          id: 'lead', tvSymbol: 'CAPITALCOM:LEAD', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/LEAD/', symbol: 'Pb', core: false, category: 'industrial',
+          nameEn: 'Lead', nameZh: '铅',
+          marketUnit: 'ton', spotUsd: 1884.00, changeUsd: -4.35, changePct: -0.23,
+          lowUsd: null, highUsd: null,
+          source: 'LME / Westmetall / KME',
+          accent: '#64748b', badgeBg: 'from-stone-500 via-slate-600 to-stone-700',
+          historyLabelsEn: ['Jul 1', 'Jul 15', 'Aug 28', 'Sep 22', 'Oct 20', 'Dec 2', 'Now'],
+          historyLabelsZh: ['7月1日', '7月15日', '8月28日', '9月22日', '10月20日', '12月2日', '当前'],
+          historyUsd: [1840.00, 1797.00, 1880.00, 1909.00, 1851.00, 1842.00, 1884.00]
+        },
+        {
+          id: 'palladium', tvSymbol: 'OANDA:XPDUSD', tvEmbeddable: true, tvUrl: 'https://www.tradingview.com/symbols/XPDUSD/', symbol: 'XPD', core: false, category: 'precious',
+          nameEn: 'Palladium', nameZh: '钯金',
+          marketUnit: 'oz_t', spotUsd: 938.50, changeUsd: -15.00, changePct: -1.57,
+          lowUsd: 913.00, highUsd: 1004.00,
+          source: 'Kitco / Trading Economics',
+          accent: '#8b5cf6', badgeBg: 'from-violet-400 via-purple-500 to-indigo-600',
+          historyLabelsEn: ['Nov Low', 'Nov 26', 'Day Low', 'Dec 2', 'Now'],
+          historyLabelsZh: ['11月低点', '11月26日', '日低', '12月2日', '当前'],
+          historyUsd: [830.00, 875.00, 913.00, 953.50, 938.50]
+        },
+        {
+          id: 'cobalt', tvSymbol: 'AMEX:REMX', tvEmbeddable: false, tvProxyLabel: 'REMX (Rare Earth/Battery ETF)', tvUrl: 'https://www.tradingview.com/markets/futures/quotes-metals/', symbol: 'Co', core: false, category: 'industrial',
+          nameEn: 'Cobalt', nameZh: '钴',
+          marketUnit: 'ton', spotUsd: 49585.00, changeUsd: 3009.00, changePct: 6.46,
+          lowUsd: null, highUsd: null,
+          source: 'Trading Economics / LME',
+          accent: '#2563eb', badgeBg: 'from-blue-600 via-blue-700 to-indigo-800',
+          historyLabelsEn: ['1Y Ago', '1M Ago', 'Dec 2', 'Prev', 'Now'],
+          historyLabelsZh: ['1年前', '1月前', '12月2日', '前收', '当前'],
+          historyUsd: [50035.00, 33526.00, 45640.00, 46576.00, 49585.00]
+        },
+        {
+          id: 'lithium', tvSymbol: 'AMEX:LIT', tvEmbeddable: false, tvProxyLabel: 'LIT (Lithium & Battery ETF)', tvUrl: 'https://www.tradingview.com/markets/futures/quotes-metals/', symbol: 'Li', core: false, category: 'industrial',
+          nameEn: 'Lithium Carbonate', nameZh: '碳酸锂',
+          marketUnit: 'ton', spotUsd: 13265.00, changeUsd: 233.00, changePct: 1.79,
+          lowUsd: null, highUsd: null,
+          source: 'Trading Economics (Battery Grade)',
+          accent: '#06b6d4', badgeBg: 'from-cyan-500 via-teal-500 to-emerald-600',
+          historyLabelsEn: ['1Y Ago', 'Nov 9', 'Nov 20', 'Prev', 'Now'],
+          historyLabelsZh: ['1年前', '11月9日', '11月20日', '前收', '当前'],
+          historyUsd: [14113.00, 14263.00, 13663.00, 13032.00, 13265.00]
+        }
+      ];
+
+      const IRON_PERF_VERIFIED = {
+        labelsEn: ['1 Week', '1 Month', 'YTD', '1 Year'],
+        labelsZh: ['近1周', '近1月', '年初至今', '近1年'],
+        values: [2.08, 0.69, -13.58, -14.18]
+      };
+
+      // ============================================================
+      // 2. BILINGUAL I18N DICTIONARY (EN / 简体中文)
+      // ============================================================
+      const I18N = {
+        en: {
+          appTitle: 'MetalPulse',
+          appSubtitle: 'Global Spot & Industrial Metal Tracker',
+          simActive: 'SIM LIVE',
+          unitStandard: 'Market Unit (oz / t)',
+          unitStandardShort: 'Unit: oz / t',
+          unitGram: 'Gram (g)',
+          unitKg: 'Kilogram (kg)',
+          unitOz: 'Troy Oz (oz t)',
+          unitLb: 'Pound (lb)',
+          unitTon: 'Metric Ton (t)',
+          unitTael: 'Tael (37.5g / 两)',
+          fxBtn: 'FX Rates',
+          apiBtn: 'API Key',
+          apiModalTitle: 'Private Twelve Data API',
+          apiModalDesc: 'Safe for GitHub Pages: your key is stored only in this browser\'s localStorage (never in the code). Auto-refresh locks to a Free-Tier Safe schedule so you never exceed Twelve Data\'s 800 credits/day limit.',
+          apiKeyLabel: 'Twelve Data API Key',
+          apiQuotaTitle: 'Free-Tier Quota Guard (UTC Day)',
+          apiSafeRules: '• 5 credits/sync (Gold, Silver, Platinum, Palladium, Copper)',
+          apiSafeSchedule: '• Fixed Safe Rate: 2m Active / 5m Idle / Paused in Background',
+          apiSafeStop: '• Auto-stops at 750/800 daily credits (guaranteed $0)',
+          syncNowBtn: 'Sync Now',
+          removeKeyBtn: 'Remove',
+          powerLiveApi: 'Live API (Free Safe)',
+          toastApiSaved: 'API key saved privately in this browser.',
+          toastApiCleared: 'API key removed. Switched back to Demo mode.',
+          toastApiSynced: 'Live quotes synced from Twelve Data!',
+          toastApiCap: 'Daily safe cap (750/800) reached — auto-sync paused until UTC midnight.',
+          tabMarket: 'Market Prices',
+          tabCalculator: 'Calculator & Purity',
+          tabPortfolio: 'My Holdings',
+          tabAlerts: 'Price Alerts',
+          tabAnalytics: 'Analytics & Ratios',
+          mobMarket: 'Market',
+          mobCalc: 'Calc',
+          mobHoldings: 'Holdings',
+          mobAlerts: 'Alerts',
+          mobAnalytics: 'Charts',
+          baselineLabel: 'Baseline:',
+          startSim: 'Auto-Refresh',
+          stopSim: 'Pause Refresh',
+          chartModeTv: 'TradingView Live',
+          chartModeTrend: 'Multi-Currency Trend',
+          tvEcoHint: 'Live stream stops when closed to save data',
+          openTvApp: 'Open on TradingView ↗',
+          tvProxyBtn: 'TradingView Proxy',
+          tvTickerTitle: 'Live TradingView Spot Feed (Real-Time)',
+          tvTickerNote: 'Cards below convert into USD / MYR / CNY / SGD & custom units',
+          exchangeLockMsg: 'Direct exchange futures are restricted by TradingView embeds. Showing our multi-currency chart here — or switch to the free TradingView ETF/proxy chart.',
+          powerActive: 'Active',
+          powerIdle: 'Eco Idle',
+          powerPaused: 'Background Paused',
+          powerOff: 'Manual',
+          exportCsv: 'CSV',
+          resetPrices: 'Reset',
+          catAll: 'All (15)',
+          catCore: 'Core 6',
+          catPrecious: 'Precious',
+          catIndustrial: 'Industrial',
+          catWatchlist: 'My Focus',
+          searchPlaceholder: 'Search Gold, 铜, Al...',
+          sortDefault: 'Sort: Focus First (★)',
+          sortGain: 'Top Gainers',
+          sortLoss: 'Top Losers',
+          sortPriceDesc: 'Price: High → Low',
+          sortPriceAsc: 'Price: Low → High',
+          matrixTitle: 'Multi-Currency Comparison Matrix',
+          colMetal: 'Metal',
+          colChange: '24h %',
+          colActions: 'Actions',
+          kpiTracked: 'Tracked Metals',
+          kpiGainers: '24h Up / Down',
+          kpiGsr: 'Gold / Silver Ratio',
+          kpiBest: 'Top 24h Gainer',
+          editQuote: 'Edit',
+          calcBtn: 'Calc',
+          alertBtn: 'Alert',
+          chartBtn: 'Graph',
+          tapChartHint: 'Tap graph to expand',
+          trendChartTitle: 'Historical Price Trend (Grounded Milestones)',
+          statSpot: 'Current Spot',
+          statHigh: 'Period High',
+          statLow: 'Period Low',
+          statPeriodChg: 'Period Change',
+          noMetalsFound: 'No metals match your current filter.',
+          calcTitle: 'Metal Value & Purity Calculator',
+          calcSubtitle: 'Instant conversion across USD, MYR, CNY & SGD',
+          selectMetal: 'Select Metal',
+          weightQty: 'Weight / Quantity',
+          weightUnit: 'Unit',
+          purityLabel: 'Purity / Karat (Precious Metals)',
+          purity999: '24K / 999.9 Pure (100%)',
+          purity916: '22K / 916 Gold (91.6%)',
+          purity835: '20K / 835 (83.5%)',
+          purity750: '18K / 750 (75.0%)',
+          purity585: '14K / 585 (58.5%)',
+          purity925: '925 Sterling Silver (92.5%)',
+          spreadLabel: 'Dealer Spread / Premium (%)',
+          spreadBuyback: '-15% (Buyback)',
+          spreadRetail: '+25% (Retail)',
+          quickPresets: 'Quick Presets:',
+          calcResultsTitle: 'Estimated Value Across Currencies',
+          copyResult: 'Copy',
+          unitRefTitle: 'Selected Metal Spot Price Breakdown',
+          addHoldingTitle: 'Add Metal Holding',
+          loadSample: 'Load Sample',
+          buyPricePerUnit: 'Avg Buy Price / Unit',
+          buyCurrency: 'Currency',
+          holdNote: 'Note (optional)',
+          addHoldingBtn: 'Add to Portfolio',
+          holdingsListTitle: 'Your Tracked Holdings',
+          clearAll: 'Clear',
+          allocationChartTitle: 'Portfolio Allocation by Value',
+          allocationEmpty: 'Add holdings to visualize your metal allocation breakdown.',
+          portTotalVal: 'Total Portfolio Value',
+          portTotalCost: 'Total Cost Basis',
+          portPnl: 'Unrealized P&L',
+          noHoldings: 'No holdings yet. Add a metal or tap "Load Sample" to test P&L tracking.',
+          createAlertTitle: 'Create Price Target Alert',
+          createAlertSub: 'Triggers automatically on quote edits or Live Simulation',
+          alertCond: 'Condition',
+          condAbove: 'Rises Above (≥)',
+          condBelow: 'Drops Below (≤)',
+          alertTargetPrice: 'Target Price',
+          addAlertBtn: 'Set Price Alert',
+          activeAlertsTitle: 'Active & Triggered Alerts',
+          noAlerts: 'No price alerts set yet. Add a target above.',
+          statusTriggered: 'TRIGGERED',
+          statusWatching: 'WATCHING',
+          chart24hTitle: '24-Hour Price Change (%) Across Tracked Metals',
+          chart24hSub: 'Grounded Dec 3–4, 2026 spot & LME settlement changes',
+          chartIronTitle: 'Iron Ore (62% Fe) Multi-Period Performance',
+          chartIronSub: 'Verified 1-Week, 1-Month, YTD & 1-Year return (%) — Market Index',
+          intradayTitle: 'Verified Intraday Trading Range (Low — Spot — High)',
+          intradaySub: 'Kitco spot range converted into your active currency & unit',
+          ratioGsrTitle: 'Gold / Silver Ratio',
+          ratioGsrSub: 'Ounces of silver needed to buy 1 oz of gold',
+          ratioCuAuTitle: 'Copper / Gold Ratio',
+          ratioCuAuSub: 'Metric tons of copper per 100 oz of gold',
+          ratioAlCuTitle: 'Copper / Aluminium Ratio',
+          ratioAlCuSub: 'Industrial demand & substitution spread',
+          footerNote: 'Baseline quotes & historical points sourced from Kitco, Markets Insider, Westmetall (LME), Trading Economics, USA Gold, KME, Investing.com & Google Finance (Dec 2026).',
+          fxModalTitle: 'Exchange Rates (Base: 1 USD)',
+          fxModalDesc: 'Customize rates for your local bank/dealer or fetch latest public rates.',
+          fetchLiveFx: 'Fetch Live FX',
+          resetDefault: 'Default',
+          saveBtn: 'Save',
+          toastCopied: 'Calculation copied to clipboard!',
+          toastFxSaved: 'Exchange rates updated.',
+          toastFxReset: 'FX rates reset to Dec 4, 2026 baseline.',
+          toastFxLiveOk: 'Live FX rates updated from open.er-api.com!',
+          toastFxLiveErr: 'Could not reach live FX API; keeping current rates.',
+          toastSpotUpdated: 'Spot price updated.',
+          toastPricesReset: 'All metal prices reset to Dec 4, 2026 baseline.',
+          toastHoldingAdded: 'Holding added to portfolio.',
+          toastSampleLoaded: 'Sample portfolio loaded.',
+          toastAlertAdded: 'Price alert created.',
+          toastAlertHit: 'ALERT TRIGGERED:',
+          toastCsvExported: 'CSV exported.',
+          currentRef: 'Current spot:',
+          dayLow: 'Low',
+          dayHigh: 'High',
+          preciousTag: 'Precious',
+          industrialTag: 'Industrial',
+          per: 'per',
+          unitShort: { g: 'g', kg: 'kg', oz_t: 'oz t', lb: 'lb', ton: 't', tael: '两' }
+        },
+        zh: {
+          appTitle: 'MetalPulse 金属行情',
+          appSubtitle: '全球贵金属与工业金属实时追踪',
+          simActive: '模拟实时',
+          unitStandard: '市场标准单位 (盎司 / 吨)',
+          unitStandardShort: '单位: 盎司/吨',
+          unitGram: '克 (g)',
+          unitKg: '千克 (kg)',
+          unitOz: '金衡盎司 (oz t)',
+          unitLb: '磅 (lb)',
+          unitTon: '公吨 (t)',
+          unitTael: '两 (37.5g)',
+          fxBtn: '汇率设置',
+          apiBtn: 'API 密钥',
+          apiModalTitle: '私密 Twelve Data API 设置',
+          apiModalDesc: '专为 GitHub 托管设计：密钥仅保存在您当前浏览器的本地存储中（不会写入代码）。自动刷新已锁定为免费额度安全频率，确保永不超额扣费。',
+          apiKeyLabel: 'Twelve Data API 密钥',
+          apiQuotaTitle: '免费额度保护 (每日 UTC 重置)',
+          apiSafeRules: '• 每次同步消耗 5 积分 (黄金、白银、铂金、钯金、铜)',
+          apiSafeSchedule: '• 锁定安全频率：活跃 2分钟 / 闲置 5分钟 / 后台暂停',
+          apiSafeStop: '• 达到 750/800 积分自动停止刷新，确保 0 费用',
+          syncNowBtn: '立即同步',
+          removeKeyBtn: '清除密钥',
+          powerLiveApi: '实时API(免费安全)',
+          toastApiSaved: 'API 密钥已私密保存在本机浏览器。',
+          toastApiCleared: '已清除密钥，恢复演示模式。',
+          toastApiSynced: '已从 Twelve Data 同步最新行情！',
+          toastApiCap: '已达每日安全上限 (750/800)，自动刷新已暂停。',
+          tabMarket: '市场行情',
+          tabCalculator: '换算与纯度',
+          tabPortfolio: '我的持仓',
+          tabAlerts: '价格提醒',
+          tabAnalytics: '分析与比值',
+          mobMarket: '行情',
+          mobCalc: '换算',
+          mobHoldings: '持仓',
+          mobAlerts: '提醒',
+          mobAnalytics: '图表',
+          baselineLabel: '基准行情：',
+          startSim: '智能刷新',
+          stopSim: '暂停刷新',
+          chartModeTv: 'TradingView 实时图',
+          chartModeTrend: '多币种走势图',
+          tvEcoHint: '关闭弹窗即停止拉流，节省流量与电量',
+          openTvApp: '在 TradingView 打开 ↗',
+          tvProxyBtn: 'TradingView 相关标的',
+          tvTickerTitle: 'TradingView 实时行情滚动条 (直连实时价)',
+          tvTickerNote: '下方卡片提供 USD/MYR/CNY/SGD 多币种与多单位换算',
+          exchangeLockMsg: '交易所期货合约受 TradingView 嵌入限制，此处默认展示多币种真实走势图，您也可切换到免费可嵌入的 TradingView 相关 ETF/代理图表。',
+          powerActive: '活跃刷新',
+          powerIdle: '省电低频',
+          powerPaused: '后台已暂停',
+          powerOff: '手动模式',
+          exportCsv: '导出 CSV',
+          resetPrices: '重置',
+          catAll: '全部 (15)',
+          catCore: '核心 6 种',
+          catPrecious: '贵金属',
+          catIndustrial: '工业金属',
+          catWatchlist: '重点关注',
+          searchPlaceholder: '搜索 黄金、铜、Al...',
+          sortDefault: '排序：重点置顶 (★)',
+          sortGain: '24h 涨幅',
+          sortLoss: '24h 跌幅',
+          sortPriceDesc: '价格：高 → 低',
+          sortPriceAsc: '价格：低 → 高',
+          matrixTitle: '四币种实时价格对照表',
+          colMetal: '金属',
+          colChange: '24h 涨跌',
+          colActions: '操作',
+          kpiTracked: '追踪金属',
+          kpiGainers: '24h 涨 / 跌',
+          kpiGsr: '金银比 (Au/Ag)',
+          kpiBest: '24h 领涨',
+          editQuote: '改价',
+          calcBtn: '换算',
+          alertBtn: '提醒',
+          chartBtn: '走势图',
+          tapChartHint: '点击查看详细走势图',
+          trendChartTitle: '历史价格走势（真实市场节点）',
+          statSpot: '当前现货价',
+          statHigh: '区间最高',
+          statLow: '区间最低',
+          statPeriodChg: '区间涨跌幅',
+          noMetalsFound: '没有符合筛选条件的金属。',
+          calcTitle: '金属价值与纯度计算器',
+          calcSubtitle: '同步换算 USD、MYR、CNY、SGD 四种货币',
+          selectMetal: '选择金属',
+          weightQty: '重量 / 数量',
+          weightUnit: '单位',
+          purityLabel: '纯度 / K金 (适用于贵金属)',
+          purity999: '24K / 999.9 足金足银 (100%)',
+          purity916: '22K / 916 金 (91.6%)',
+          purity835: '20K / 835 金 (83.5%)',
+          purity750: '18K / 750 金 (75.0%)',
+          purity585: '14K / 585 金 (58.5%)',
+          purity925: '925 纯银 (92.5%)',
+          spreadLabel: '商家溢价 / 工费 / 折价 (%)',
+          spreadBuyback: '-15% (回收折价)',
+          spreadRetail: '+25% (零售溢价)',
+          quickPresets: '快捷重量：',
+          calcResultsTitle: '各币种估算总价',
+          copyResult: '复制',
+          unitRefTitle: '所选金属各重量单位单价参考',
+          addHoldingTitle: '添加金属持仓',
+          loadSample: '加载示例',
+          buyPricePerUnit: '买入均价 / 单位',
+          buyCurrency: '买入币种',
+          holdNote: '备注 (选填)',
+          addHoldingBtn: '加入持仓',
+          holdingsListTitle: '当前持仓明细',
+          clearAll: '清空',
+          allocationChartTitle: '持仓资产占比分布',
+          allocationEmpty: '添加持仓后即可查看各金属市值占比图表。',
+          portTotalVal: '持仓总市值',
+          portTotalCost: '累计买入成本',
+          portPnl: '浮动盈亏 (P&L)',
+          noHoldings: '暂无持仓记录。添加金属或点击“加载示例”体验盈亏统计。',
+          createAlertTitle: '创建目标价格提醒',
+          createAlertSub: '当改价或开启模拟跳动触发目标位时自动提示',
+          alertCond: '触发条件',
+          condAbove: '上涨至 (≥)',
+          condBelow: '下跌至 (≤)',
+          alertTargetPrice: '目标价格',
+          addAlertBtn: '添加提醒',
+          activeAlertsTitle: '监控中与已触发提醒',
+          noAlerts: '暂无价格提醒。请在上方设置目标价格。',
+          statusTriggered: '已触发',
+          statusWatching: '监控中',
+          chart24hTitle: '各金属 24 小时涨跌幅 (%)',
+          chart24hSub: '基于 2026年12月3–4日 现货与 LME 结算价数据',
+          chartIronTitle: '铁矿石 (62% Fe) 阶段表现 (%)',
+          chartIronSub: '近1周、近1月、年初至今及近1年收益率 — Market Index',
+          intradayTitle: '日内波动区间 (最低 — 现价 — 最高)',
+          intradaySub: 'Kitco 贵金属现货区间，已换算为当前币种与单位',
+          ratioGsrTitle: '金银比 (Gold / Silver)',
+          ratioGsrSub: '购买 1 盎司黄金所需的白银盎司数',
+          ratioCuAuTitle: '铜金比 (Copper / Gold)',
+          ratioCuAuSub: '每 100 盎司黄金对应的铜公吨数',
+          ratioAlCuTitle: '铜铝比 (Copper / Aluminium)',
+          ratioAlCuSub: '工业金属需求与替代价差指标',
+          footerNote: '基准行情与历史走势节点来源于 Kitco、Markets Insider、Westmetall (LME)、Trading Economics、USA Gold、KME、Investing.com 及 Google Finance (2026年12月)。',
+          fxModalTitle: '汇率设置 (基准：1 USD)',
+          fxModalDesc: '可手动输入银行/兑换商汇率，或一键获取最新公开汇率。',
+          fetchLiveFx: '获取实时汇率',
+          resetDefault: '恢复默认',
+          saveBtn: '保存',
+          toastCopied: '计算结果已复制到剪贴板！',
+          toastFxSaved: '汇率已保存并更新。',
+          toastFxReset: '汇率已恢复至 2026年12月4日 基准。',
+          toastFxLiveOk: '已成功从 open.er-api.com 更新最新汇率！',
+          toastFxLiveErr: '无法连接实时汇率接口，已保留当前汇率。',
+          toastSpotUpdated: '现货价格已更新。',
+          toastPricesReset: '所有金属价格已恢复至基准值。',
+          toastHoldingAdded: '已添加到我的持仓。',
+          toastSampleLoaded: '已加载示例持仓。',
+          toastAlertAdded: '价格提醒已创建。',
+          toastAlertHit: '价格提醒触发：',
+          toastCsvExported: 'CSV 文件已导出。',
+          currentRef: '当前参考价：',
+          dayLow: '日低',
+          dayHigh: '日高',
+          preciousTag: '贵金属',
+          industrialTag: '工业金属',
+          per: '/',
+          unitShort: { g: '克', kg: '千克', oz_t: '盎司', lb: '磅', ton: '吨', tael: '两' }
+        }
+      };
+
+      // ============================================================
+      // 3. STATE MANAGEMENT & PERSISTENCE
+      // ============================================================
+      const STORAGE_KEY = 'metalpulse_state_v4';
+      const API_KEY_STORAGE = 'metalpulse_private_td_key';
+      const API_QUOTA_STORAGE = 'metalpulse_td_quota_v1';
+      const TD_DAILY_SAFE_CAP = 750; // Hard stop below Twelve Data's 800/day free cap
+      const TD_LIVE_ACTIVE_MS = 120000; // 2 minutes when user is active (free-tier safe)
+      const TD_LIVE_IDLE_MS = 300000;   // 5 minutes when user is idle
+
+      function getUtcDayKey() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function loadPrivateApiKey() {
+        if (window.METALPULSE_CONFIG && window.METALPULSE_CONFIG.twelveDataKey) {
+          return String(window.METALPULSE_CONFIG.twelveDataKey).trim();
+        }
+        try {
+          return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+        } catch (e) { return ''; }
+      }
+
+      function loadApiQuota() {
+        const today = getUtcDayKey();
+        try {
+          const q = JSON.parse(localStorage.getItem(API_QUOTA_STORAGE) || 'null');
+          if (q && q.day === today && typeof q.used === 'number') return q;
+        } catch (e) {}
+        return { day: today, used: 0 };
+      }
+
+      function addApiCredits(n) {
+        const today = getUtcDayKey();
+        if (state.apiQuota.day !== today) state.apiQuota = { day: today, used: 0 };
+        state.apiQuota.used += n;
+        try { localStorage.setItem(API_QUOTA_STORAGE, JSON.stringify(state.apiQuota)); } catch (e) {}
+        updateApiQuotaUI();
+      }
+
+      function loadSavedState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
+      }
+
+      const saved = loadSavedState();
+
+      const state = {
+        theme: (saved && (saved.theme === 'dark' || saved.theme === 'light')) ? saved.theme : 'light',
+        lang: (saved && (saved.lang === 'zh' || saved.lang === 'en')) ? saved.lang : 'en',
+        currency: (saved && CURRENCY_META[saved.currency]) ? saved.currency : 'MYR',
+        globalUnit: (saved && (saved.globalUnit === 'standard' || UNIT_GRAMS[saved.globalUnit])) ? saved.globalUnit : 'standard',
+        activeTab: 'market',
+        category: 'all',
+        search: '',
+        sort: 'default',
+        viewMode: 'cards',
+        simRunning: Boolean(loadPrivateApiKey()),
+        simIntervalId: null,
+        fastIntervalMs: 5000,
+        idleIntervalMs: 30000,
+        isUserIdle: false,
+        isTabHidden: false,
+        lastActivityAt: Date.now(),
+        chartModalMode: 'tv', // 'tv' | 'trend'
+        activeChartMetalId: null,
+        tdApiKey: loadPrivateApiKey(),
+        apiQuota: loadApiQuota(),
+        lastLiveSyncAt: null,
+        _lastDropdownLang: null,
+        fx: Object.assign({}, BASELINE_FX, (saved && saved.fx) ? saved.fx : {}),
+        metals: BASELINE_METALS.map(m => {
+          const customSpot = saved && saved.customSpots && typeof saved.customSpots[m.id] === 'number' ? saved.customSpots[m.id] : m.spotUsd;
+          const hist = m.historyUsd.slice();
+          hist[hist.length - 1] = customSpot;
+          return Object.assign({}, m, { spotUsd: customSpot, historyUsd: hist, lastTickDir: 0 });
+        }),
+        watchlist: (saved && Array.isArray(saved.watchlist)) ? saved.watchlist : ['gold', 'silver', 'copper'],
+        holdings: (saved && Array.isArray(saved.holdings)) ? saved.holdings : [],
+        alerts: (saved && Array.isArray(saved.alerts)) ? saved.alerts : [],
+        calc: {
+          metalId: 'gold',
+          qty: 10,
+          unit: 'g',
+          purity: 1,
+          spreadPct: 0
+        }
+      };
+
+      function persistState() {
+        try {
+          const customSpots = {};
+          state.metals.forEach(m => { customSpots[m.id] = m.spotUsd; });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            theme: state.theme,
+            lang: state.lang,
+            currency: state.currency,
+            globalUnit: state.globalUnit,
+            fx: state.fx,
+            customSpots: customSpots,
+            watchlist: state.watchlist,
+            holdings: state.holdings,
+            alerts: state.alerts
+          }));
+        } catch (e) {}
+      }
+
+      const charts = {
+        portfolio: null,
+        changeBar: null,
+        ironPerf: null,
+        metalDetail: null
+      };
+
+      // ============================================================
+      // 4. FORMATTING & CONVERSION HELPERS
+      // ============================================================
+      function t(key) {
+        return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+      }
+
+      function metalName(m) {
+        return state.lang === 'zh' ? m.nameZh : m.nameEn;
+      }
+
+      function getEffectiveUnit(metal) {
+        return state.globalUnit === 'standard' ? metal.marketUnit : state.globalUnit;
+      }
+
+      function unitLabelShort(unitKey) {
+        return (I18N[state.lang].unitShort && I18N[state.lang].unitShort[unitKey]) || unitKey;
+      }
+
+      function usdPerGram(metal, overrideSpotUsd) {
+        const spot = typeof overrideSpotUsd === 'number' ? overrideSpotUsd : metal.spotUsd;
+        const denom = UNIT_GRAMS[metal.marketUnit] || 1;
+        return spot / denom;
+      }
+
+      function convertPrice(metal, unitKey, currencyCode, overrideSpotUsd) {
+        const gPrice = usdPerGram(metal, overrideSpotUsd);
+        const unitFactor = UNIT_GRAMS[unitKey] || 1;
+        const rate = state.fx[currencyCode] || 1;
+        return gPrice * unitFactor * rate;
+      }
+
+      function formatMoney(amount, currencyCode) {
+        const meta = CURRENCY_META[currencyCode] || CURRENCY_META.USD;
+        if (!Number.isFinite(amount)) return meta.symbol + '0.00';
+        const abs = Math.abs(amount);
+        let decimals = 2;
+        if (abs > 0 && abs < 0.1) decimals = 4;
+        else if (abs >= 0.1 && abs < 2) decimals = 3;
+        const sign = amount < 0 ? '-' : '';
+        return sign + meta.symbol + abs.toLocaleString('en-US', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function formatPct(pct) {
+        if (!Number.isFinite(pct)) return '0.00%';
+        const sign = pct > 0 ? '+' : '';
+        return sign + pct.toFixed(2) + '%';
+      }
+
+      function getChartColors() {
+        const isDark = state.theme === 'dark';
+        return {
+          grid: isDark ? 'rgba(148,163,184,0.12)' : 'rgba(100,116,139,0.14)',
+          tick: isDark ? '#cbd5e1' : '#475569',
+          tooltipBg: isDark ? '#0f172a' : '#1e293b'
+        };
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const el = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900 border-slate-700 text-white',
+          success: 'bg-emerald-700 border-emerald-500 text-white',
+          alert: 'bg-amber-600 border-amber-400 text-white',
+          error: 'bg-rose-700 border-rose-500 text-white'
+        };
+        el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(t('toastCopied'), 'success')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(t('toastCopied'), 'success');
+        } catch (e) {}
+        ta.remove();
+      }
+
+      // ============================================================
+      // 5. INLINE SVG SPARKLINE GENERATOR (PER-METAL CARD GRAPH)
+      // ============================================================
+      function buildSparklineSvg(metal, unit) {
+        const series = metal.historyUsd.map(v => convertPrice(metal, unit, state.currency, v));
+        const n = series.length;
+        if (n < 2) return '';
+        const minV = Math.min(...series);
+        const maxV = Math.max(...series);
+        const range = maxV - minV || 1;
+        const w = 260;
+        const h = 64;
+        const padX = 6;
+        const padY = 8;
+
+        const pts = series.map((v, i) => {
+          const x = padX + (i / (n - 1)) * (w - padX * 2);
+          const y = h - padY - ((v - minV) / range) * (h - padY * 2);
+          return [x, y];
+        });
+
+        const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+        const areaPath = `${linePath} L${pts[n - 1][0].toFixed(1)},${h} L${pts[0][0].toFixed(1)},${h} Z`;
+
+        const isUp = series[n - 1] >= series[0];
+        const strokeColor = isUp ? '#10b981' : '#f43f5e';
+        const gradId = `spg_${metal.id}`;
+        const labels = state.lang === 'zh' ? metal.historyLabelsZh : metal.historyLabelsEn;
+        const firstLbl = labels[0] || '';
+        const lastLbl = labels[labels.length - 1] || '';
+        const periodPct = series[0] > 0 ? ((series[n - 1] - series[0]) / series[0]) * 100 : 0;
+
+        return `
+          <button type="button" data-action="open-chart" data-id="${metal.id}" class="mt-3 w-full text-left group rounded-xl surface-subtle p-2.5 hover:border-amber-500/40 transition-all">
+            <div class="flex items-center justify-between text-[10px] text-dim mb-1">
+              <span>${firstLbl} → ${lastLbl}</span>
+              <span class="font-bold tabular-nums ${isUp ? 'text-emerald-600' : 'text-rose-600'}">${formatPct(periodPct)}</span>
+            </div>
+            <svg viewBox="0 0 ${w} ${h}" class="w-full h-14 overflow-visible" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0"/>
+                </linearGradient>
+              </defs>
+              <path d="${areaPath}" fill="url(#${gradId})"></path>
+              <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+              <circle cx="${pts[n - 1][0].toFixed(1)}" cy="${pts[n - 1][1].toFixed(1)}" r="3.5" fill="${strokeColor}" stroke="#ffffff" stroke-width="1.5"></circle>
+            </svg>
+            <div class="flex items-center justify-between text-[10px] text-dim mt-0.5">
+              <span class="tabular-nums">${t('dayLow')}: ${formatMoney(minV, state.currency)}</span>
+              <span class="text-amber-600 font-semibold group-hover:underline">${t('tapChartHint')} →</span>
+            </div>
+          </button>
+        `;
+      }
+
+      // ============================================================
+      // 6. STATIC I18N, THEME & CONTROLS SYNC
+      // ============================================================
+      function applyThemeAndI18n() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        const themeIcon = document.getElementById('themeIcon');
+        if (themeIcon) themeIcon.setAttribute('data-lucide', state.theme === 'light' ? 'moon' : 'sun');
+
+        document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (key) el.textContent = t(key);
+        });
+        const searchEl = document.getElementById('metalSearchInput');
+        if (searchEl) searchEl.placeholder = t('searchPlaceholder');
+
+        const langLabel = document.getElementById('langToggleLabel');
+        if (langLabel) langLabel.textContent = state.lang === 'en' ? '中文' : 'EN';
+
+        const simLabel = document.getElementById('toggleSimLabel');
+        if (simLabel) simLabel.textContent = state.simRunning ? t('stopSim') : t('startSim');
+
+        const liveBadge = document.getElementById('liveBadge');
+        if (liveBadge) liveBadge.classList.toggle('hidden', !state.simRunning);
+
+        // Currency buttons (both desktop & mobile)
+        document.querySelectorAll('.currency-btn').forEach(btn => {
+          const active = btn.getAttribute('data-currency') === state.currency;
+          btn.className = `currency-btn px-2.5 py-1.5 text-xs font-bold rounded-lg transition-all text-center ${
+            active ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm' : 'text-dim hover:text-main'
+          }`;
+        });
+
+        // Sync desktop & mobile unit selects
+        const deskUnit = document.getElementById('globalUnitSelect');
+        const mobUnit = document.getElementById('mobileUnitSelect');
+        if (deskUnit) deskUnit.value = state.globalUnit;
+        if (mobUnit) mobUnit.value = state.globalUnit;
+
+        // Desktop Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const active = btn.getAttribute('data-tab') === state.activeTab;
+          btn.className = `tab-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
+            active ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35' : 'text-dim hover:text-main border border-transparent'
+          }`;
+        });
+
+        // Mobile Bottom Nav Tabs
+        document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+          const active = btn.getAttribute('data-tab') === state.activeTab;
+          const isRel = btn.getAttribute('data-tab') === 'portfolio' || btn.getAttribute('data-tab') === 'alerts';
+          btn.className = `mobile-tab-btn ${isRel ? 'relative ' : ''}flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-all ${
+            active ? 'text-amber-600 bg-amber-500/12' : 'text-dim'
+          }`;
+        });
+
+        // Category pills
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+          const active = btn.getAttribute('data-cat') === state.category;
+          const isWatch = btn.getAttribute('data-cat') === 'watchlist';
+          btn.className = `cat-btn ${isWatch ? 'inline-flex items-center gap-1 ' : ''}px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+            active ? 'bg-slate-900 text-white shadow-sm' : 'surface-subtle text-sub hover:border-amber-500/40'
+          }`;
+        });
+
+        // View mode toggle
+        const cBtn = document.getElementById('viewCardsBtn');
+        const tBtn = document.getElementById('viewTableBtn');
+        if (cBtn && tBtn) {
+          cBtn.className = `p-2 rounded-lg text-xs font-medium transition-colors ${state.viewMode === 'cards' ? 'bg-amber-500 text-white shadow-sm' : 'text-dim hover:text-main'}`;
+          tBtn.className = `p-2 rounded-lg text-xs font-medium transition-colors ${state.viewMode === 'table' ? 'bg-amber-500 text-white shadow-sm' : 'text-dim hover:text-main'}`;
+        }
+
+        if (state._lastDropdownLang !== state.lang) {
+          populateMetalDropdowns();
+          state._lastDropdownLang = state.lang;
+        }
+      }
+
+      function populateMetalDropdowns() {
+        const ids = ['calcMetalSelect', 'holdMetal', 'alertMetal'];
+        ids.forEach(id => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const prev = sel.value || (id === 'calcMetalSelect' ? state.calc.metalId : 'gold');
+          sel.innerHTML = state.metals.map(m =>
+            `<option value="${m.id}">${metalName(m)} (${m.symbol})</option>`
+          ).join('');
+          sel.value = prev;
+        });
+      }
+
+      // ============================================================
+      // 7. RENDERING: FX STRIP & MARKET VIEW
+      // ============================================================
+      function renderFxStrip() {
+        const el = document.getElementById('fxQuickStrip');
+        if (!el) return;
+        el.innerHTML = `
+          <span class="px-2 py-0.5 rounded-lg surface-subtle text-main">1 USD = <strong class="text-amber-600">${state.fx.MYR.toFixed(4)}</strong> MYR</span>
+          <span class="px-2 py-0.5 rounded-lg surface-subtle text-main"><strong class="text-sky-600">${state.fx.CNY.toFixed(4)}</strong> CNY</span>
+          <span class="px-2 py-0.5 rounded-lg surface-subtle text-main"><strong class="text-emerald-600">${state.fx.SGD.toFixed(4)}</strong> SGD</span>
+        `;
+      }
+
+      function getFilteredMetals() {
+        const q = state.search.trim().toLowerCase();
+        let list = state.metals.filter(m => {
+          if (state.category === 'core' && !m.core) return false;
+          if (state.category === 'precious' && m.category !== 'precious') return false;
+          if (state.category === 'industrial' && m.category !== 'industrial') return false;
+          if (state.category === 'watchlist' && !state.watchlist.includes(m.id)) return false;
+          if (q) {
+            const hay = `${m.nameEn} ${m.nameZh} ${m.symbol} ${m.id}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (state.sort === 'default') {
+          list = list.slice().sort((a, b) => {
+            const sa = state.watchlist.includes(a.id) ? 1 : 0;
+            const sb = state.watchlist.includes(b.id) ? 1 : 0;
+            return sb - sa;
+          });
+        } else if (state.sort === 'change_desc') list = list.slice().sort((a, b) => b.changePct - a.changePct);
+        else if (state.sort === 'change_asc') list = list.slice().sort((a, b) => a.changePct - b.changePct);
+        else if (state.sort === 'price_desc') {
+          list = list.slice().sort((a, b) => convertPrice(b, getEffectiveUnit(b), state.currency) - convertPrice(a, getEffectiveUnit(a), state.currency));
+        } else if (state.sort === 'price_asc') {
+          list = list.slice().sort((a, b) => convertPrice(a, getEffectiveUnit(a), state.currency) - convertPrice(b, getEffectiveUnit(b), state.currency));
+        }
+        return list;
+      }
+
+      function renderMarketKpis() {
+        const grid = document.getElementById('marketKpiGrid');
+        if (!grid) return;
+
+        const gainers = state.metals.filter(m => m.changePct > 0).length;
+        const losers = state.metals.filter(m => m.changePct < 0).length;
+        const gold = state.metals.find(m => m.id === 'gold');
+        const silver = state.metals.find(m => m.id === 'silver');
+        const gsr = (gold && silver && silver.spotUsd > 0) ? (gold.spotUsd / silver.spotUsd) : 0;
+        const top = state.metals.slice().sort((a, b) => b.changePct - a.changePct)[0];
+
+        grid.innerHTML = `
+          <div class="elevated-card rounded-2xl p-3.5 sm:p-4">
+            <p class="text-[11px] font-bold text-dim uppercase tracking-wider">${t('kpiTracked')}</p>
+            <p class="text-xl sm:text-2xl font-extrabold text-main mt-1 tabular-nums">${state.metals.length} <span class="text-xs font-semibold text-amber-600">(${state.watchlist.length} ★)</span></p>
+          </div>
+          <div class="elevated-card rounded-2xl p-3.5 sm:p-4">
+            <p class="text-[11px] font-bold text-dim uppercase tracking-wider">${t('kpiGainers')}</p>
+            <p class="text-xl sm:text-2xl font-extrabold mt-1 tabular-nums">
+              <span class="text-emerald-600">${gainers}</span>
+              <span class="text-dim mx-1">/</span>
+              <span class="text-rose-600">${losers}</span>
+            </p>
+          </div>
+          <div class="elevated-card rounded-2xl p-3.5 sm:p-4">
+            <p class="text-[11px] font-bold text-dim uppercase tracking-wider">${t('kpiGsr')}</p>
+            <p class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">${gsr.toFixed(2)}<span class="text-xs font-semibold text-dim ml-1">x</span></p>
+          </div>
+          <div class="elevated-card rounded-2xl p-3.5 sm:p-4">
+            <p class="text-[11px] font-bold text-dim uppercase tracking-wider">${t('kpiBest')}</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span class="text-base sm:text-xl font-extrabold text-main truncate">${top ? metalName(top) : '-'}</span>
+              <span class="text-xs font-extrabold text-emerald-600 tabular-nums shrink-0">${top ? formatPct(top.changePct) : ''}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderMarketView() {
+        const watchBadge = document.getElementById('watchlistCountBadge');
+        if (watchBadge) watchBadge.textContent = `(${state.watchlist.length})`;
+
+        renderMarketKpis();
+        const filtered = getFilteredMetals();
+        const cardsWrap = document.getElementById('metalCardsGrid');
+        const tableWrap = document.getElementById('metalMatrixTableWrap');
+
+        if (state.viewMode === 'cards') {
+          cardsWrap.classList.remove('hidden');
+          tableWrap.classList.add('hidden');
+
+          if (filtered.length === 0) {
+            cardsWrap.innerHTML = `<div class="col-span-full elevated-card rounded-2xl p-10 text-center text-sm text-dim">${t('noMetalsFound')}</div>`;
+            return;
+          }
+
+          cardsWrap.innerHTML = filtered.map(m => {
+            const unit = getEffectiveUnit(m);
+            const mainPrice = convertPrice(m, unit, state.currency);
+            const isUp = m.changePct >= 0;
+            const isStarred = state.watchlist.includes(m.id);
+            const flashClass = m.lastTickDir > 0 ? 'tick-flash-up' : (m.lastTickDir < 0 ? 'tick-flash-down' : '');
+            const otherCurrencies = ['USD', 'MYR', 'CNY', 'SGD'].filter(c => c !== state.currency);
+
+            return `
+              <article class="elevated-card elevated-card-interactive rounded-2xl p-4 flex flex-col justify-between ${flashClass}">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${m.badgeBg} flex items-center justify-center text-white font-extrabold text-xs shadow-md shrink-0">
+                        ${m.symbol}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <h3 class="text-sm sm:text-base font-extrabold text-main truncate">${metalName(m)}</h3>
+                          <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold surface-subtle text-dim shrink-0">
+                            ${m.category === 'precious' ? t('preciousTag') : t('industrialTag')}
+                          </span>
+                          ${m.liveSynced ? '<span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 shrink-0">API LIVE</span>' : ''}
+                        </div>
+                        <p class="text-[11px] text-dim truncate">${m.source}</p>
+                      </div>
+                    </div>
+                    <button type="button" data-action="toggle-star" data-id="${m.id}" class="p-2 rounded-xl hover:bg-amber-500/10 transition-colors shrink-0" aria-label="Watchlist">
+                      <i data-lucide="star" class="w-4 h-4 ${isStarred ? 'text-amber-500 fill-amber-500' : 'text-dim'}"></i>
+                    </button>
+                  </div>
+
+                  <div class="mt-3 flex items-baseline justify-between gap-2">
+                    <div>
+                      <div class="text-2xl font-extrabold text-main tabular-nums tracking-tight">${formatMoney(mainPrice, state.currency)}</div>
+                      <div class="text-[11px] font-medium text-dim mt-0.5">${t('per')} ${unitLabelShort(unit)} (${state.currency})</div>
+                    </div>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold tabular-nums ${
+                      isUp ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                    }">
+                      ${isUp ? '▲' : '▼'} ${formatPct(m.changePct)}
+                    </span>
+                  </div>
+
+                  <!-- Per-Metal Interactive Sparkline Graph -->
+                  ${buildSparklineSvg(m, unit)}
+
+                  <!-- Other 3 Currencies Mini Grid -->
+                  <div class="mt-2.5 grid grid-cols-3 gap-1.5 text-[11px] tabular-nums">
+                    ${otherCurrencies.map(c => `
+                      <div class="surface-subtle rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] font-bold text-dim">${c}</div>
+                        <div class="font-bold text-main truncate">${formatMoney(convertPrice(m, unit, c), c)}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <!-- Card Quick Actions (40px tap height for phones) -->
+                <div class="mt-3 pt-2.5 border-t border-slate-400/15 grid grid-cols-3 gap-2">
+                  <button type="button" data-action="open-chart" data-id="${m.id}" class="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-xs font-bold text-amber-700 dark:text-amber-300 transition-colors">
+                    <i data-lucide="line-chart" class="w-3.5 h-3.5"></i> ${t('chartBtn')}
+                  </button>
+                  <button type="button" data-action="open-calc" data-id="${m.id}" class="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-sub hover:text-main transition-colors">
+                    <i data-lucide="calculator" class="w-3.5 h-3.5"></i> ${t('calcBtn')}
+                  </button>
+                  <button type="button" data-action="open-alert" data-id="${m.id}" class="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl surface-subtle hover:border-amber-500/40 text-xs font-semibold text-sub hover:text-main transition-colors">
+                    <i data-lucide="bell" class="w-3.5 h-3.5"></i> ${t('alertBtn')}
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('');
+        } else {
+          cardsWrap.classList.add('hidden');
+          tableWrap.classList.remove('hidden');
+          const hint = document.getElementById('matrixUnitHint');
+          if (hint) hint.textContent = state.globalUnit === 'standard' ? t('unitStandard') : `${t('per')} ${unitLabelShort(state.globalUnit)}`;
+
+          const tbody = document.getElementById('metalMatrixTbody');
+          if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-dim">${t('noMetalsFound')}</td></tr>`;
+          } else {
+            tbody.innerHTML = filtered.map(m => {
+              const unit = getEffectiveUnit(m);
+              const isUp = m.changePct >= 0;
+              const isStarred = state.watchlist.includes(m.id);
+              return `
+                <tr class="hover:bg-amber-500/5 transition-colors">
+                  <td class="py-3 px-4">
+                    <div class="flex items-center gap-2">
+                      <button type="button" data-action="toggle-star" data-id="${m.id}" class="text-dim hover:text-amber-500">
+                        <i data-lucide="star" class="w-3.5 h-3.5 ${isStarred ? 'text-amber-500 fill-amber-500' : ''}"></i>
+                      </button>
+                      <div>
+                        <div class="font-bold text-main">${metalName(m)} <span class="text-xs font-normal text-dim">(${m.symbol})</span></div>
+                        <div class="text-[11px] text-dim">${t('per')} ${unitLabelShort(unit)}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 text-right font-semibold ${state.currency === 'USD' ? 'text-amber-600 font-extrabold' : 'text-main'}">${formatMoney(convertPrice(m, unit, 'USD'), 'USD')}</td>
+                  <td class="py-3 px-3 text-right font-semibold ${state.currency === 'MYR' ? 'text-amber-600 font-extrabold' : 'text-main'}">${formatMoney(convertPrice(m, unit, 'MYR'), 'MYR')}</td>
+                  <td class="py-3 px-3 text-right font-semibold ${state.currency === 'CNY' ? 'text-amber-600 font-extrabold' : 'text-main'}">${formatMoney(convertPrice(m, unit, 'CNY'), 'CNY')}</td>
+                  <td class="py-3 px-3 text-right font-semibold ${state.currency === 'SGD' ? 'text-amber-600 font-extrabold' : 'text-main'}">${formatMoney(convertPrice(m, unit, 'SGD'), 'SGD')}</td>
+                  <td class="py-3 px-3 text-right font-extrabold ${isUp ? 'text-emerald-600' : 'text-rose-600'}">${formatPct(m.changePct)}</td>
+                  <td class="py-3 px-4 text-right whitespace-nowrap">
+                    <button type="button" data-action="open-chart" data-id="${m.id}" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 font-bold text-xs">${t('chartBtn')}</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+      }
+
+      // ============================================================
+      // 8. INTERACTIVE PER-METAL CHART MODAL / BOTTOM SHEET
+      // ============================================================
+      function openMetalChartModal(metalId) {
+        const m = state.metals.find(x => x.id === metalId);
+        if (!m) return;
+        state.activeChartMetalId = metalId;
+        unmountTradingViewWidget();
+        state.chartModalMode = m.tvEmbeddable ? 'tv' : 'trend';
+        document.getElementById('metalChartModal').classList.remove('hidden');
+        renderMetalChartModal();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function mountTradingViewTicker() {
+        const container = document.getElementById('tvTickerContainer');
+        if (!container || state.isTabHidden) return;
+        const mountKey = `ticker|${state.theme}|${state.lang}`;
+        if (container.getAttribute('data-tv-ticker-key') === mountKey) return;
+        container.setAttribute('data-tv-ticker-key', mountKey);
+        container.innerHTML = '';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'tradingview-widget-container';
+        const widgetDiv = document.createElement('div');
+        widgetDiv.className = 'tradingview-widget-container__widget';
+        wrap.appendChild(widgetDiv);
+
+        const isZh = state.lang === 'zh';
+        const symbols = [
+          { proName: 'OANDA:XAUUSD', title: isZh ? '黄金 Gold' : 'Gold (XAU)' },
+          { proName: 'OANDA:XAGUSD', title: isZh ? '白银 Silver' : 'Silver (XAG)' },
+          { proName: 'CAPITALCOM:COPPER', title: isZh ? '铜 Copper' : 'Copper (Cu)' },
+          { proName: 'CAPITALCOM:ALUMINUM', title: isZh ? '铝 Aluminium' : 'Aluminium (Al)' },
+          { proName: 'OANDA:XPTUSD', title: isZh ? '铂金 Platinum' : 'Platinum (XPT)' },
+          { proName: 'OANDA:XPDUSD', title: isZh ? '钯金 Palladium' : 'Palladium (XPD)' },
+          { proName: 'CAPITALCOM:NICKEL', title: isZh ? '镍 Nickel' : 'Nickel (Ni)' },
+          { proName: 'CAPITALCOM:ZINC', title: isZh ? '锌 Zinc' : 'Zinc (Zn)' },
+          { proName: 'CAPITALCOM:LEAD', title: isZh ? '铅 Lead' : 'Lead (Pb)' }
+        ];
+
+        const script = document.createElement('script');
+        script.type = 'text/javascript';
+        script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
+        script.async = true;
+        script.textContent = JSON.stringify({
+          symbols: symbols,
+          showSymbolLogo: true,
+          isTransparent: true,
+          displayMode: 'adaptive',
+          colorTheme: state.theme === 'dark' ? 'dark' : 'light',
+          locale: isZh ? 'zh_CN' : 'en'
+        });
+        wrap.appendChild(script);
+        container.appendChild(wrap);
+      }
+
+      function unmountTradingViewTicker() {
+        const container = document.getElementById('tvTickerContainer');
+        if (container) {
+          container.innerHTML = '';
+          container.removeAttribute('data-tv-ticker-key');
+        }
+      }
+
+      function mountTradingViewWidget(metal) {
+        const container = document.getElementById('tvWidgetContainer');
+        const symLabel = document.getElementById('tvSymbolLabel');
+        if (!container || !metal) return;
+        const sym = metal.tvSymbol || 'OANDA:XAUUSD';
+        if (symLabel) symLabel.textContent = metal.tvProxyLabel ? (state.lang === 'zh' ? `代理标的: ${sym} (${metal.tvProxyLabel}，为ETF/股价，非现货吨价)` : `Proxy: ${sym} (${metal.tvProxyLabel} — ETF/stock price, not raw metal $/t)`) : `TradingView Live: ${sym} (USD / ${unitLabelShort(metal.marketUnit)})`;
+
+        // Avoid unnecessary remount if same symbol, theme, and language
+        const mountKey = `${sym}|${state.theme}|${state.lang}`;
+        if (container.getAttribute('data-tv-key') === mountKey) return;
+        container.setAttribute('data-tv-key', mountKey);
+        container.innerHTML = '';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'tradingview-widget-container';
+        wrap.style.height = '100%';
+        wrap.style.width = '100%';
+
+        const widgetDiv = document.createElement('div');
+        widgetDiv.className = 'tradingview-widget-container__widget';
+        widgetDiv.style.height = '100%';
+        widgetDiv.style.width = '100%';
+        wrap.appendChild(widgetDiv);
+
+        const script = document.createElement('script');
+        script.type = 'text/javascript';
+        script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+        script.async = true;
+        script.textContent = JSON.stringify({
+          autosize: true,
+          symbol: sym,
+          interval: 'D',
+          timezone: 'Asia/Singapore',
+          theme: state.theme === 'dark' ? 'dark' : 'light',
+          style: '1',
+          locale: state.lang === 'zh' ? 'zh_CN' : 'en',
+          allow_symbol_change: true,
+          withdateranges: true,
+          hide_side_toolbar: true,
+          save_image: false,
+          calendar: false,
+          support_host: 'https://www.tradingview.com'
+        });
+        wrap.appendChild(script);
+        container.appendChild(wrap);
+      }
+
+      function unmountTradingViewWidget() {
+        const container = document.getElementById('tvWidgetContainer');
+        if (container) {
+          container.innerHTML = '';
+          container.removeAttribute('data-tv-key');
+        }
+      }
+
+      function renderMetalChartModal() {
+        const m = state.metals.find(x => x.id === state.activeChartMetalId);
+        if (!m) return;
+        const unit = getEffectiveUnit(m);
+
+        const tvBtn = document.getElementById('chartModeTvBtn');
+        const trBtn = document.getElementById('chartModeTrendBtn');
+        const tvWrap = document.getElementById('tvWidgetWrap');
+        const localWrap = document.getElementById('localChartWrap');
+        const isTv = state.chartModalMode === 'tv';
+
+        if (tvBtn && trBtn) {
+          tvBtn.textContent = m.tvEmbeddable ? t('chartModeTv') : t('tvProxyBtn');
+          tvBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${isTv ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm' : 'text-dim hover:text-main'}`;
+          trBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${!isTv ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm' : 'text-dim hover:text-main'}`;
+        }
+        const extLink = document.getElementById('tvExternalLink');
+        const locLink = document.getElementById('localTvLink');
+        if (extLink && m.tvUrl) extLink.href = m.tvUrl;
+        if (locLink && m.tvUrl) locLink.href = m.tvUrl;
+
+        const lockNote = document.getElementById('exchangeLockNote');
+        if (lockNote) {
+          lockNote.textContent = t('exchangeLockMsg');
+          lockNote.classList.toggle('hidden', !!m.tvEmbeddable);
+        }
+        if (tvWrap && localWrap) {
+          tvWrap.classList.toggle('hidden', !isTv);
+          localWrap.classList.toggle('hidden', isTv);
+        }
+        if (isTv) {
+          mountTradingViewWidget(m);
+        }
+        const series = m.historyUsd.map(v => Number(convertPrice(m, unit, state.currency, v).toFixed(4)));
+        const labels = state.lang === 'zh' ? m.historyLabelsZh : m.historyLabelsEn;
+        const maxV = Math.max(...series);
+        const minV = Math.min(...series);
+        const currentV = series[series.length - 1];
+        const periodPct = series[0] > 0 ? ((currentV - series[0]) / series[0]) * 100 : 0;
+        const isUp = periodPct >= 0;
+
+        const badge = document.getElementById('chartModalBadge');
+        badge.className = `w-11 h-11 rounded-2xl bg-gradient-to-br ${m.badgeBg} flex items-center justify-center text-white font-extrabold text-sm shadow-md shrink-0`;
+        badge.textContent = m.symbol;
+
+        document.getElementById('chartModalTitle').textContent = `${metalName(m)} (${m.symbol})`;
+        document.getElementById('chartModalSub').textContent = m.source;
+        document.getElementById('chartModalUnitBadge').textContent = `${state.currency} ${t('per')} ${unitLabelShort(unit)}`;
+
+        document.getElementById('chartModalStats').innerHTML = `
+          <div class="surface-subtle rounded-xl p-3">
+            <div class="text-[10px] font-bold text-dim uppercase">${t('statSpot')}</div>
+            <div class="text-base font-extrabold text-main mt-0.5">${formatMoney(currentV, state.currency)}</div>
+          </div>
+          <div class="surface-subtle rounded-xl p-3">
+            <div class="text-[10px] font-bold text-dim uppercase">${t('statHigh')}</div>
+            <div class="text-base font-extrabold text-emerald-600 mt-0.5">${formatMoney(maxV, state.currency)}</div>
+          </div>
+          <div class="surface-subtle rounded-xl p-3">
+            <div class="text-[10px] font-bold text-dim uppercase">${t('statLow')}</div>
+            <div class="text-base font-extrabold text-rose-600 mt-0.5">${formatMoney(minV, state.currency)}</div>
+          </div>
+          <div class="surface-subtle rounded-xl p-3">
+            <div class="text-[10px] font-bold text-dim uppercase">${t('statPeriodChg')}</div>
+            <div class="text-base font-extrabold mt-0.5 ${isUp ? 'text-emerald-600' : 'text-rose-600'}">${formatPct(periodPct)}</div>
+          </div>
+        `;
+
+        if (window.Chart) {
+          const ctx = document.getElementById('metalDetailChart');
+          if (ctx) {
+            const cc = getChartColors();
+            const strokeColor = isUp ? '#10b981' : '#f43f5e';
+            const fillColor = isUp ? 'rgba(16, 185, 129, 0.16)' : 'rgba(244, 63, 94, 0.16)';
+            if (charts.metalDetail) charts.metalDetail.destroy();
+            charts.metalDetail = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: `${metalName(m)} (${state.currency}/${unitLabelShort(unit)})`,
+                  data: series,
+                  borderColor: strokeColor,
+                  backgroundColor: fillColor,
+                  fill: true,
+                  tension: 0.32,
+                  borderWidth: 2.5,
+                  pointRadius: 4,
+                  pointHoverRadius: 6,
+                  pointBackgroundColor: strokeColor,
+                  pointBorderColor: '#ffffff',
+                  pointBorderWidth: 2
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    backgroundColor: cc.tooltipBg,
+                    padding: 10,
+                    callbacks: {
+                      label: ctxItem => formatMoney(ctxItem.parsed.y, state.currency)
+                    }
+                  }
+                },
+                scales: {
+                  x: { grid: { display: false }, ticks: { color: cc.tick, font: { size: 11 } } },
+                  y: {
+                    grid: { color: cc.grid },
+                    ticks: {
+                      color: cc.tick,
+                      font: { size: 11 },
+                      callback: v => formatMoney(v, state.currency)
+                    }
+                  }
+                }
+              }
+            });
+          }
+        }
+      }
+
+      // ============================================================
+      // 9. RENDERING: CALCULATOR VIEW
+      // ============================================================
+      function renderCalculator() {
+        const m = state.metals.find(x => x.id === state.calc.metalId) || state.metals[0];
+        const qty = Math.max(0, Number(state.calc.qty) || 0);
+        const unit = state.calc.unit;
+        const isPrecious = m.category === 'precious';
+        const purityWrap = document.getElementById('calcPurityWrap');
+        if (purityWrap) purityWrap.classList.toggle('opacity-40', !isPrecious);
+        const puritySel = document.getElementById('calcPuritySelect');
+        if (puritySel) puritySel.disabled = !isPrecious;
+
+        const effectivePurity = isPrecious ? (Number(state.calc.purity) || 1) : 1;
+        const spreadPct = Number(state.calc.spreadPct) || 0;
+        const spreadDisplay = document.getElementById('calcSpreadDisplay');
+        if (spreadDisplay) spreadDisplay.textContent = `${spreadPct > 0 ? '+' : ''}${spreadPct.toFixed(1)}%`;
+
+        const baseUsdTotal = usdPerGram(m) * (UNIT_GRAMS[unit] || 1) * qty * effectivePurity;
+        const adjUsdTotal = baseUsdTotal * (1 + spreadPct / 100);
+
+        const summaryEl = document.getElementById('calcSummaryLine');
+        if (summaryEl) {
+          const purityTxt = isPrecious ? ` • ${(effectivePurity * 100).toFixed(1)}%` : '';
+          const spreadTxt = spreadPct !== 0 ? ` • ${spreadPct > 0 ? '+' : ''}${spreadPct.toFixed(1)}%` : '';
+          summaryEl.textContent = `${qty} ${unitLabelShort(unit)} ${metalName(m)}${purityTxt}${spreadTxt}`;
+        }
+
+        const cardsEl = document.getElementById('calcCurrencyCards');
+        if (cardsEl) {
+          cardsEl.innerHTML = ['USD', 'MYR', 'CNY', 'SGD'].map(code => {
+            const meta = CURRENCY_META[code];
+            const val = adjUsdTotal * (state.fx[code] || 1);
+            const activeRing = code === state.currency ? 'border-amber-500 bg-amber-500/10' : 'surface-subtle';
+            return `
+              <div class="rounded-2xl p-4 border ${activeRing}">
+                <div class="text-xs font-semibold text-dim">${meta.flag} ${code} — ${state.lang === 'zh' ? meta.nameZh : meta.nameEn}</div>
+                <div class="text-2xl font-extrabold text-main mt-1.5 tabular-nums">${formatMoney(val, code)}</div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const breakdownEl = document.getElementById('calcUnitBreakdown');
+        if (breakdownEl) {
+          const units = ['g', 'oz_t', 'tael', 'lb', 'kg', 'ton'];
+          breakdownEl.innerHTML = units.map(u => `
+            <div class="surface-subtle rounded-xl p-3">
+              <div class="text-[11px] font-semibold text-dim">${t('per')} ${unitLabelShort(u)}</div>
+              <div class="text-sm font-extrabold text-main mt-0.5">${formatMoney(convertPrice(m, u, state.currency), state.currency)}</div>
+            </div>
+          `).join('');
+        }
+      }
+
+      // ============================================================
+      // 10. RENDERING: PORTFOLIO VIEW
+      // ============================================================
+      function renderPortfolio() {
+        document.querySelectorAll('.portfolio-count-badge').forEach(b => {
+          b.textContent = String(state.holdings.length);
+        });
+
+        let totalValUsd = 0;
+        let totalCostUsd = 0;
+        const valueByMetal = {};
+
+        const enriched = state.holdings.map(h => {
+          const m = state.metals.find(x => x.id === h.metalId) || state.metals[0];
+          const curValUsd = usdPerGram(m) * (UNIT_GRAMS[h.unit] || 1) * h.qty;
+          const costRate = state.fx[h.buyCurrency] || 1;
+          const costUsd = (h.buyPrice * h.qty) / costRate;
+          const pnlUsd = curValUsd - costUsd;
+          const pnlPct = costUsd > 0 ? (pnlUsd / costUsd) * 100 : 0;
+
+          totalValUsd += curValUsd;
+          totalCostUsd += costUsd;
+          valueByMetal[m.id] = (valueByMetal[m.id] || 0) + curValUsd;
+          return { h, m, curValUsd, costUsd, pnlUsd, pnlPct };
+        });
+
+        const totalPnlUsd = totalValUsd - totalCostUsd;
+        const totalPnlPct = totalCostUsd > 0 ? (totalPnlUsd / totalCostUsd) * 100 : 0;
+        const rate = state.fx[state.currency] || 1;
+
+        const kpiEl = document.getElementById('portfolioKpiStrip');
+        if (kpiEl) {
+          const isUp = totalPnlUsd >= 0;
+          kpiEl.innerHTML = `
+            <div class="elevated-card rounded-2xl p-4">
+              <p class="text-xs font-semibold text-dim">${t('portTotalVal')} (${state.currency})</p>
+              <p class="text-2xl font-extrabold text-main mt-1 tabular-nums">${formatMoney(totalValUsd * rate, state.currency)}</p>
+            </div>
+            <div class="elevated-card rounded-2xl p-4">
+              <p class="text-xs font-semibold text-dim">${t('portTotalCost')} (${state.currency})</p>
+              <p class="text-2xl font-extrabold text-sub mt-1 tabular-nums">${formatMoney(totalCostUsd * rate, state.currency)}</p>
+            </div>
+            <div class="elevated-card rounded-2xl p-4">
+              <p class="text-xs font-semibold text-dim">${t('portPnl')} (${state.currency})</p>
+              <p class="text-2xl font-extrabold mt-1 tabular-nums ${isUp ? 'text-emerald-600' : 'text-rose-600'}">
+                ${totalPnlUsd >= 0 ? '+' : ''}${formatMoney(totalPnlUsd * rate, state.currency)}
+                <span class="text-sm font-bold ml-1">(${formatPct(totalPnlPct)})</span>
+              </p>
+            </div>
+          `;
+        }
+
+        const listEl = document.getElementById('holdingsListContainer');
+        if (listEl) {
+          if (enriched.length === 0) {
+            listEl.innerHTML = `<div class="text-center py-8 text-xs text-dim">${t('noHoldings')}</div>`;
+          } else {
+            listEl.innerHTML = `
+              <div class="space-y-2.5">
+                ${enriched.map(({ h, m, curValUsd, pnlUsd, pnlPct }) => {
+                  const isUp = pnlUsd >= 0;
+                  return `
+                    <div class="rounded-2xl surface-subtle p-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${m.badgeBg} flex items-center justify-center text-white font-extrabold text-xs shrink-0">${m.symbol}</div>
+                        <div>
+                          <div class="text-sm font-bold text-main">${metalName(m)} <span class="text-xs font-extrabold text-amber-600 tabular-nums">${h.qty} ${unitLabelShort(h.unit)}</span></div>
+                          <div class="text-[11px] text-dim">
+                            ${formatMoney(h.buyPrice, h.buyCurrency)}/${unitLabelShort(h.unit)}${h.note ? ' • ' + escapeHtml(h.note) : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-3">
+                        <div class="text-right tabular-nums">
+                          <div class="text-sm font-extrabold text-main">${formatMoney(curValUsd * rate, state.currency)}</div>
+                          <div class="text-xs font-bold ${isUp ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${isUp ? '+' : ''}${formatMoney(pnlUsd * rate, state.currency)} (${formatPct(pnlPct)})
+                          </div>
+                        </div>
+                        <button type="button" data-action="delete-holding" data-id="${h.id}" class="p-2 rounded-xl text-dim hover:text-rose-600 hover:bg-rose-500/10 transition-colors" aria-label="Delete">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          }
+        }
+
+        const emptyChart = document.getElementById('portfolioChartEmpty');
+        const wrapChart = document.getElementById('portfolioChartWrap');
+        if (enriched.length === 0) {
+          emptyChart.classList.remove('hidden');
+          wrapChart.classList.add('hidden');
+          if (charts.portfolio) { charts.portfolio.destroy(); charts.portfolio = null; }
+        } else {
+          emptyChart.classList.add('hidden');
+          wrapChart.classList.remove('hidden');
+          if (window.Chart && state.activeTab === 'portfolio') {
+            const labels = [];
+            const data = [];
+            const colors = [];
+            Object.keys(valueByMetal).forEach(mid => {
+              const m = state.metals.find(x => x.id === mid);
+              if (m) {
+                labels.push(`${metalName(m)} (${m.symbol})`);
+                data.push(Number((valueByMetal[mid] * rate).toFixed(2)));
+                colors.push(m.accent);
+              }
+            });
+            const ctx = document.getElementById('portfolioDonutChart');
+            if (ctx) {
+              const cc = getChartColors();
+              if (charts.portfolio) charts.portfolio.destroy();
+              charts.portfolio = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                  labels,
+                  datasets: [{ data, backgroundColor: colors, borderColor: state.theme === 'dark' ? '#152033' : '#ffffff', borderWidth: 3 }]
+                },
+                options: {
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { position: 'bottom', labels: { color: cc.tick, font: { size: 12 } } }
+                  }
+                }
+              });
+            }
+          }
+        }
+      }
+
+      // ============================================================
+      // 11. RENDERING & EVALUATION: ALERTS VIEW
+      // ============================================================
+      function evaluateAlerts(notifyNewTriggers = false) {
+        let triggeredCount = 0;
+        state.alerts.forEach(a => {
+          const m = state.metals.find(x => x.id === a.metalId);
+          if (!m) return;
+          const currentVal = convertPrice(m, a.unit, a.currency);
+          const hit = a.condition === 'above' ? currentVal >= a.target : currentVal <= a.target;
+          if (hit && !a.triggered && notifyNewTriggers) {
+            showToast(`${t('toastAlertHit')} ${metalName(m)} ${formatMoney(currentVal, a.currency)}/${unitLabelShort(a.unit)}`, 'alert');
+          }
+          a.triggered = hit;
+          if (hit) triggeredCount++;
+        });
+
+        document.querySelectorAll('.alerts-triggered-badge').forEach(badge => {
+          badge.textContent = String(triggeredCount);
+          badge.classList.toggle('hidden', triggeredCount === 0);
+        });
+      }
+
+      function updateAlertCurrentRef() {
+        const mId = document.getElementById('alertMetal').value;
+        const cur = document.getElementById('alertCurrency').value;
+        const unit = document.getElementById('alertUnit').value;
+        const m = state.metals.find(x => x.id === mId) || state.metals[0];
+        const val = convertPrice(m, unit, cur);
+        const refEl = document.getElementById('alertCurrentRef');
+        if (refEl) refEl.textContent = `${t('currentRef')} ${formatMoney(val, cur)} / ${unitLabelShort(unit)}`;
+      }
+
+      function renderAlerts() {
+        evaluateAlerts(false);
+        updateAlertCurrentRef();
+
+        const countEl = document.getElementById('alertsSummaryCount');
+        if (countEl) countEl.textContent = `${state.alerts.length}`;
+
+        const listEl = document.getElementById('alertsListContainer');
+        if (!listEl) return;
+
+        if (state.alerts.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-8 text-xs text-dim">${t('noAlerts')}</div>`;
+          return;
+        }
+
+        listEl.innerHTML = state.alerts.map(a => {
+          const m = state.metals.find(x => x.id === a.metalId) || state.metals[0];
+          const curVal = convertPrice(m, a.unit, a.currency);
+          const condSym = a.condition === 'above' ? '≥' : '≤';
+          return `
+            <div class="rounded-2xl p-3.5 border flex flex-wrap items-center justify-between gap-3 ${
+              a.triggered ? 'bg-amber-500/12 border-amber-500/45' : 'surface-subtle'
+            }">
+              <div class="flex items-center gap-3">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                  a.triggered ? 'bg-amber-500 text-white' : 'bg-slate-500/20 text-sub'
+                }">${a.triggered ? t('statusTriggered') : t('statusWatching')}</span>
+                <div>
+                  <div class="text-sm font-bold text-main">${metalName(m)} (${m.symbol}) <span class="text-amber-600 tabular-nums">${condSym} ${formatMoney(a.target, a.currency)}</span> <span class="text-xs text-dim">/${unitLabelShort(a.unit)}</span></div>
+                  <div class="text-[11px] text-dim tabular-nums">${t('currentRef')} ${formatMoney(curVal, a.currency)} / ${unitLabelShort(a.unit)}</div>
+                </div>
+              </div>
+              <button type="button" data-action="delete-alert" data-id="${a.id}" class="p-2 rounded-xl text-dim hover:text-rose-600 hover:bg-rose-500/10 transition-colors" aria-label="Delete Alert">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ============================================================
+      // 12. RENDERING: ANALYTICS & RATIOS VIEW
+      // ============================================================
+      function renderAnalytics() {
+        const gold = state.metals.find(m => m.id === 'gold');
+        const silver = state.metals.find(m => m.id === 'silver');
+        const copper = state.metals.find(m => m.id === 'copper');
+        const aluminium = state.metals.find(m => m.id === 'aluminium');
+
+        const gsr = (gold && silver && silver.spotUsd > 0) ? (gold.spotUsd / silver.spotUsd) : 0;
+        const copperUsdPerTon = copper ? convertPrice(copper, 'ton', 'USD') : 0;
+        const cuPer100OzAu = (gold && copperUsdPerTon > 0) ? ((gold.spotUsd * 100) / copperUsdPerTon) : 0;
+        const cuAlRatio = (copperUsdPerTon > 0 && aluminium && aluminium.spotUsd > 0) ? (copperUsdPerTon / aluminium.spotUsd) : 0;
+
+        const ratioGrid = document.getElementById('ratioCardsGrid');
+        if (ratioGrid) {
+          ratioGrid.innerHTML = `
+            <div class="elevated-card rounded-2xl p-4">
+              <div class="text-xs font-bold text-amber-600">${t('ratioGsrTitle')}</div>
+              <div class="text-3xl font-extrabold text-main mt-1 tabular-nums">${gsr.toFixed(2)}</div>
+              <p class="text-[11px] text-dim mt-1">${t('ratioGsrSub')}</p>
+            </div>
+            <div class="elevated-card rounded-2xl p-4">
+              <div class="text-xs font-bold text-orange-600">${t('ratioCuAuTitle')}</div>
+              <div class="text-3xl font-extrabold text-main mt-1 tabular-nums">${cuPer100OzAu.toFixed(2)} <span class="text-sm font-semibold text-dim">t</span></div>
+              <p class="text-[11px] text-dim mt-1">${t('ratioCuAuSub')}</p>
+            </div>
+            <div class="elevated-card rounded-2xl p-4">
+              <div class="text-xs font-bold text-sky-600">${t('ratioAlCuTitle')}</div>
+              <div class="text-3xl font-extrabold text-main mt-1 tabular-nums">${cuAlRatio.toFixed(2)}<span class="text-sm font-semibold text-dim">x</span></div>
+              <p class="text-[11px] text-dim mt-1">${t('ratioAlCuSub')}</p>
+            </div>
+          `;
+        }
+
+        const rangeWrap = document.getElementById('intradayRangeList');
+        if (rangeWrap) {
+          const withRange = state.metals.filter(m => m.lowUsd !== null && m.highUsd !== null);
+          rangeWrap.innerHTML = withRange.map(m => {
+            const unit = getEffectiveUnit(m);
+            const lowC = convertPrice(m, unit, state.currency, m.lowUsd);
+            const spotC = convertPrice(m, unit, state.currency);
+            const highC = convertPrice(m, unit, state.currency, m.highUsd);
+            const pct = m.highUsd > m.lowUsd ? Math.max(0, Math.min(100, ((m.spotUsd - m.lowUsd) / (m.highUsd - m.lowUsd)) * 100)) : 50;
+            return `
+              <div>
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="font-bold text-main">${metalName(m)} (${m.symbol}) <span class="font-normal text-dim">${t('per')} ${unitLabelShort(unit)}</span></span>
+                  <span class="font-extrabold text-amber-600 tabular-nums">${formatMoney(spotC, state.currency)}</span>
+                </div>
+                <div class="relative h-2.5 surface-subtle rounded-full overflow-hidden">
+                  <div class="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-500 to-orange-500 rounded-full" style="width:${pct.toFixed(1)}%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-dim tabular-nums mt-1">
+                  <span>${t('dayLow')}: ${formatMoney(lowC, state.currency)}</span>
+                  <span>${pct.toFixed(0)}%</span>
+                  <span>${t('dayHigh')}: ${formatMoney(highC, state.currency)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        if (window.Chart && state.activeTab === 'analytics') {
+          const cc = getChartColors();
+          const ctx1 = document.getElementById('changeBarChart');
+          if (ctx1) {
+            const sorted = state.metals.slice().sort((a, b) => b.changePct - a.changePct);
+            const labels1 = sorted.map(m => `${metalName(m)} (${m.symbol})`);
+            const data1 = sorted.map(m => Number(m.changePct.toFixed(2)));
+            const colors1 = sorted.map(m => m.changePct >= 0 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(244, 63, 94, 0.85)');
+            if (charts.changeBar) {
+              charts.changeBar.data.labels = labels1;
+              charts.changeBar.data.datasets[0].data = data1;
+              charts.changeBar.data.datasets[0].backgroundColor = colors1;
+              charts.changeBar.options.scales.x.grid.color = cc.grid;
+              charts.changeBar.options.scales.x.ticks.color = cc.tick;
+              charts.changeBar.options.scales.y.ticks.color = cc.tick;
+              charts.changeBar.update('none');
+            } else {
+              charts.changeBar = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                  labels: labels1,
+                  datasets: [{ label: '24h %', data: data1, backgroundColor: colors1, borderRadius: 8 }]
+                },
+                options: {
+                  indexAxis: 'y',
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: { legend: { display: false } },
+                  scales: {
+                    x: { grid: { color: cc.grid }, ticks: { color: cc.tick, callback: v => v + '%' } },
+                    y: { grid: { display: false }, ticks: { color: cc.tick, font: { size: 11 } } }
+                  }
+                }
+              });
+            }
+          }
+
+          const ctx2 = document.getElementById('ironPerfChart');
+          if (ctx2) {
+            if (charts.ironPerf) charts.ironPerf.destroy();
+            charts.ironPerf = new Chart(ctx2, {
+              type: 'bar',
+              data: {
+                labels: state.lang === 'zh' ? IRON_PERF_VERIFIED.labelsZh : IRON_PERF_VERIFIED.labelsEn,
+                datasets: [{
+                  label: '%',
+                  data: IRON_PERF_VERIFIED.values,
+                  backgroundColor: IRON_PERF_VERIFIED.values.map(v => v >= 0 ? 'rgba(2, 132, 199, 0.82)' : 'rgba(244, 63, 94, 0.82)'),
+                  borderRadius: 10
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                  y: { grid: { color: cc.grid }, ticks: { color: cc.tick, callback: v => v + '%' } },
+                  x: { grid: { display: false }, ticks: { color: cc.tick } }
+                }
+              }
+            });
+          }
+        }
+      }
+
+      // ============================================================
+      // 13. MASTER RENDER & HELPERS
+      // ============================================================
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+      }
+
+      function renderAll() {
+        applyThemeAndI18n();
+        renderFxStrip();
+        updatePowerStatusUI();
+        evaluateAlerts(false);
+
+        document.querySelectorAll('.portfolio-count-badge').forEach(b => {
+          b.textContent = String(state.holdings.length);
+        });
+
+        document.querySelectorAll('.tab-view').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id !== `view-${state.activeTab}`);
+        });
+
+        if (state.activeTab === 'market') { mountTradingViewTicker(); renderMarketView(); }
+        else if (state.activeTab === 'calculator') renderCalculator();
+        else if (state.activeTab === 'portfolio') renderPortfolio();
+        else if (state.activeTab === 'alerts') renderAlerts();
+        else if (state.activeTab === 'analytics') renderAnalytics();
+
+        if (state.activeChartMetalId && !document.getElementById('metalChartModal').classList.contains('hidden')) {
+          renderMetalChartModal();
+        }
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ============================================================
+      // 14. LIVE SIMULATION & CSV EXPORT
+      // ============================================================
+      function updateApiQuotaUI() {
+        const today = getUtcDayKey();
+        if (state.apiQuota.day !== today) state.apiQuota = { day: today, used: 0 };
+        const used = state.apiQuota.used;
+        const pct = Math.min(100, (used / TD_DAILY_SAFE_CAP) * 100);
+        const counter = document.getElementById('apiQuotaCounter');
+        const bar = document.getElementById('apiQuotaBar');
+        const dot = document.getElementById('apiConnectedDot');
+        const rateSel = document.getElementById('refreshRateSelect');
+        if (counter) counter.textContent = `${used} / ${TD_DAILY_SAFE_CAP}`;
+        if (bar) {
+          bar.style.width = pct.toFixed(1) + '%';
+          bar.className = `h-full rounded-full transition-all ${pct >= 90 ? 'bg-rose-500' : pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+        }
+        if (dot) dot.classList.toggle('hidden', !state.tdApiKey);
+        if (rateSel) rateSel.classList.toggle('hidden', !!state.tdApiKey);
+      }
+
+      async function fetchTwelveDataLive(manual = false) {
+        if (!state.tdApiKey) return false;
+        const today = getUtcDayKey();
+        if (state.apiQuota.day !== today) state.apiQuota = { day: today, used: 0 };
+        if (state.apiQuota.used + 5 > TD_DAILY_SAFE_CAP) {
+          if (manual) showToast(t('toastApiCap'), 'alert');
+          return false;
+        }
+        const statusEl = document.getElementById('apiSyncStatus');
+        if (manual && statusEl) {
+          statusEl.className = 'text-xs rounded-xl px-3 py-2 surface-subtle text-sub';
+          statusEl.textContent = state.lang === 'zh' ? '正在连接 Twelve Data...' : 'Syncing with Twelve Data...';
+          statusEl.classList.remove('hidden');
+        }
+        const symbols = 'XAU/USD,XAG/USD,XPT/USD,XPD/USD,HG1';
+        try {
+          const res = await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(symbols)}&apikey=${encodeURIComponent(state.tdApiKey)}`);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.status === 'error') throw new Error(data.message || 'API error');
+
+          addApiCredits(5);
+          const map = [
+            { id: 'gold', key: 'XAU/USD', mult: 1 },
+            { id: 'silver', key: 'XAG/USD', mult: 1 },
+            { id: 'platinum', key: 'XPT/USD', mult: 1 },
+            { id: 'palladium', key: 'XPD/USD', mult: 1 },
+            { id: 'copper', key: 'HG1', mult: 1 } // Matches TradingView USD/lb directly
+          ];
+          const syncedNames = [];
+          const skippedNames = [];
+          map.forEach(item => {
+            const entry = data[item.key];
+            const rawPrice = entry && entry.price ? parseFloat(entry.price) : NaN;
+            const m = state.metals.find(x => x.id === item.id);
+            if (m && Number.isFinite(rawPrice) && rawPrice > 0) {
+              const nextSpot = Number((rawPrice * item.mult).toFixed(m.marketUnit === 'lb' ? 4 : 2));
+              m.lastTickDir = nextSpot >= m.spotUsd ? 1 : -1;
+              m.spotUsd = nextSpot;
+              m.liveSynced = true;
+              m.historyUsd[m.historyUsd.length - 1] = nextSpot;
+              const base = BASELINE_METALS.find(b => b.id === m.id);
+              if (base && base.spotUsd > 0) {
+                m.changePct = Number((((m.spotUsd - base.spotUsd) / base.spotUsd) * 100).toFixed(2));
+              }
+              syncedNames.push(metalName(m));
+            } else if (m) {
+              skippedNames.push(metalName(m));
+            }
+          });
+          state.lastLiveSyncAt = new Date();
+          evaluateAlerts(true);
+          renderAll();
+          if (manual && statusEl) {
+            statusEl.className = syncedNames.length > 0
+              ? 'text-xs rounded-xl px-3 py-2 bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 font-semibold'
+              : 'text-xs rounded-xl px-3 py-2 bg-amber-500/15 border border-amber-500/35 text-amber-700 font-semibold';
+            const syncedTxt = syncedNames.length ? (state.lang === 'zh' ? `已实时同步：${syncedNames.join('、')}` : `Synced live: ${syncedNames.join(', ')}`) : (state.lang === 'zh' ? '未同步到免费层支持的符号' : 'No symbols returned on current plan');
+            const skipTxt = skippedNames.length ? (state.lang === 'zh' ? `（免费套餐暂不含：${skippedNames.join('、')}）` : ` (Not in free tier: ${skippedNames.join(', ')})`) : '';
+            statusEl.textContent = syncedTxt + skipTxt;
+          } else if (manual && syncedNames.length > 0) {
+            showToast(t('toastApiSynced'), 'success');
+          }
+          return true;
+        } catch (err) {
+          if (manual && statusEl) {
+            statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-rose-500/15 border border-rose-500/35 text-rose-700 font-semibold';
+            statusEl.textContent = (err && err.message) ? err.message : 'Connection failed';
+          }
+          return false;
+        }
+      }
+
+      function updatePowerStatusUI() {
+        updateApiQuotaUI();
+        const dot = document.getElementById('powerStatusDot');
+        const txt = document.getElementById('powerStatusText');
+        if (!dot || !txt) return;
+        if (!state.simRunning) {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          txt.textContent = t('powerOff');
+        } else if (state.isTabHidden) {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          txt.textContent = t('powerPaused');
+        } else if (state.tdApiKey) {
+          if (state.apiQuota.used + 5 > TD_DAILY_SAFE_CAP) {
+            dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+            txt.textContent = `Cap ${state.apiQuota.used}/${TD_DAILY_SAFE_CAP}`;
+          } else if (state.isUserIdle) {
+            dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+            txt.textContent = `${t('powerLiveApi')} · 5m`;
+          } else {
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+            txt.textContent = `${t('powerLiveApi')} · 2m`;
+          }
+        } else if (state.isUserIdle) {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          txt.textContent = `${t('powerIdle')} · ${Math.round(state.idleIntervalMs / 1000)}s`;
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          txt.textContent = `${t('powerActive')} · ${Math.round(state.fastIntervalMs / 1000)}s`;
+        }
+      }
+
+      function runPriceTick() {
+        if (!state.simRunning || state.isTabHidden) return;
+        state.metals.forEach(m => {
+          const deltaPct = (Math.random() - 0.495) * 0.25;
+          const nextSpot = Math.max(0.01, m.spotUsd * (1 + deltaPct / 100));
+          m.lastTickDir = nextSpot >= m.spotUsd ? 1 : -1;
+          m.spotUsd = Number(nextSpot.toFixed(2));
+          m.historyUsd[m.historyUsd.length - 1] = m.spotUsd;
+          const base = BASELINE_METALS.find(b => b.id === m.id);
+          if (base && base.spotUsd > 0) {
+            m.changePct = Number((base.changePct + ((m.spotUsd - base.spotUsd) / base.spotUsd) * 100).toFixed(2));
+          }
+        });
+        evaluateAlerts(true);
+        renderAll();
+      }
+
+      function scheduleSmartRefresh() {
+        if (state.simIntervalId) {
+          clearInterval(state.simIntervalId);
+          state.simIntervalId = null;
+        }
+        updatePowerStatusUI();
+        if (!state.simRunning || state.isTabHidden) return;
+        if (state.tdApiKey) {
+          const interval = state.isUserIdle ? TD_LIVE_IDLE_MS : TD_LIVE_ACTIVE_MS;
+          state.simIntervalId = setInterval(() => { fetchTwelveDataLive(false); }, interval);
+        } else {
+          const interval = state.isUserIdle ? state.idleIntervalMs : state.fastIntervalMs;
+          state.simIntervalId = setInterval(runPriceTick, interval);
+        }
+      }
+
+      function toggleSimulation() {
+        state.simRunning = !state.simRunning;
+        if (!state.simRunning) {
+          state.metals.forEach(m => { m.lastTickDir = 0; });
+        } else {
+          state.lastActivityAt = Date.now();
+          state.isUserIdle = false;
+        }
+        scheduleSmartRefresh();
+        renderAll();
+      }
+
+      // Presence & Idle Monitor (runs lightweight check every 5s; pauses in background)
+      function recordUserActivity() {
+        state.lastActivityAt = Date.now();
+        if (state.isUserIdle) {
+          state.isUserIdle = false;
+          scheduleSmartRefresh();
+        }
+      }
+      ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach(evt => {
+        window.addEventListener(evt, recordUserActivity, { passive: true });
+      });
+      document.addEventListener('visibilitychange', () => {
+        state.isTabHidden = document.hidden;
+        if (state.isTabHidden) {
+          // Pause refresh & unmount live TradingView streams while tab is hidden
+          unmountTradingViewTicker();
+          scheduleSmartRefresh();
+        } else {
+          state.lastActivityAt = Date.now();
+          state.isUserIdle = false;
+          if (state.activeTab === 'market') mountTradingViewTicker();
+          scheduleSmartRefresh();
+        }
+      });
+      setInterval(() => {
+        if (!state.simRunning || state.isTabHidden) return;
+        const idleForMs = Date.now() - state.lastActivityAt;
+        const shouldBeIdle = idleForMs >= 45000; // 45s without interaction -> Eco Idle (30s)
+        if (shouldBeIdle !== state.isUserIdle) {
+          state.isUserIdle = shouldBeIdle;
+          scheduleSmartRefresh();
+        }
+      }, 5000);
+
+      function downloadCsv(filename, rows) {
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+        showToast(t('toastCsvExported'), 'success');
+      }
+
+      // ============================================================
+      // 15. EVENT LISTENERS
+      // ============================================================
+      document.querySelectorAll('.currency-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.currency = btn.getAttribute('data-currency');
+          persistState();
+          renderAll();
+        });
+      });
+
+      ['globalUnitSelect', 'mobileUnitSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('change', e => {
+            state.globalUnit = e.target.value;
+            persistState();
+            renderAll();
+          });
+        }
+      });
+
+      document.getElementById('langToggleBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'en' ? 'zh' : 'en';
+        persistState();
+        renderAll();
+      });
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        persistState();
+        renderAll();
+      });
+
+      document.querySelectorAll('.tab-btn, .mobile-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.getAttribute('data-cat');
+          renderAll();
+        });
+      });
+
+      document.getElementById('metalSearchInput').addEventListener('input', e => {
+        state.search = e.target.value;
+        renderMarketView();
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', e => {
+        state.sort = e.target.value;
+        renderMarketView();
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      document.getElementById('viewCardsBtn').addEventListener('click', () => {
+        state.viewMode = 'cards';
+        renderAll();
+      });
+      document.getElementById('viewTableBtn').addEventListener('click', () => {
+        state.viewMode = 'table';
+        renderAll();
+      });
+
+      document.getElementById('toggleSimBtn').addEventListener('click', toggleSimulation);
+
+      document.getElementById('resetBaselineBtn').addEventListener('click', () => {
+        if (state.simRunning) toggleSimulation();
+        state.metals = BASELINE_METALS.map(m => Object.assign({}, m, { historyUsd: m.historyUsd.slice(), lastTickDir: 0 }));
+        persistState();
+        renderAll();
+        showToast(t('toastPricesReset'), 'info');
+      });
+
+      document.getElementById('exportPricesCsvBtn').addEventListener('click', () => {
+        const rows = [['Metal (EN)', 'Metal (ZH)', 'Symbol', 'Unit', 'USD', 'MYR', 'CNY', 'SGD', '24h Change %', 'Source']];
+        state.metals.forEach(m => {
+          const u = getEffectiveUnit(m);
+          rows.push([
+            m.nameEn, m.nameZh, m.symbol, u,
+            convertPrice(m, u, 'USD').toFixed(4),
+            convertPrice(m, u, 'MYR').toFixed(4),
+            convertPrice(m, u, 'CNY').toFixed(4),
+            convertPrice(m, u, 'SGD').toFixed(4),
+            m.changePct.toFixed(2) + '%',
+            m.source
+          ]);
+        });
+        downloadCsv('metalpulse_prices_2026-12-04.csv', rows);
+      });
+
+      // Delegated clicks for cards, table, holdings, alerts
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+
+        if (action === 'toggle-star') {
+          if (state.watchlist.includes(id)) state.watchlist = state.watchlist.filter(x => x !== id);
+          else state.watchlist.push(id);
+          persistState();
+          renderAll();
+        } else if (action === 'open-chart') {
+          openMetalChartModal(id);
+        } else if (action === 'open-calc') {
+          state.calc.metalId = id;
+          const m = state.metals.find(x => x.id === id);
+          if (m) {
+            state.calc.unit = m.category === 'precious' ? 'g' : 'kg';
+            document.getElementById('calcUnitSelect').value = state.calc.unit;
+          }
+          switchTab('calculator');
+          document.getElementById('calcMetalSelect').value = id;
+          renderCalculator();
+        } else if (action === 'open-alert') {
+          switchTab('alerts');
+          const m = state.metals.find(x => x.id === id);
+          if (m) {
+            document.getElementById('alertMetal').value = id;
+            document.getElementById('alertCurrency').value = state.currency;
+            document.getElementById('alertUnit').value = getEffectiveUnit(m);
+            const curVal = convertPrice(m, getEffectiveUnit(m), state.currency);
+            document.getElementById('alertTarget').value = (curVal * 1.02).toFixed(2);
+            updateAlertCurrentRef();
+          }
+
+        } else if (action === 'delete-holding') {
+          state.holdings = state.holdings.filter(x => x.id !== id);
+          persistState();
+          renderAll();
+        } else if (action === 'delete-alert') {
+          state.alerts = state.alerts.filter(x => x.id !== id);
+          persistState();
+          renderAll();
+        }
+      });
+
+
+
+      // Refresh Rate Selector
+      document.getElementById('refreshRateSelect').addEventListener('change', e => {
+        state.fastIntervalMs = parseInt(e.target.value, 10) || 5000;
+        state.lastActivityAt = Date.now();
+        state.isUserIdle = false;
+        scheduleSmartRefresh();
+      });
+
+      // Chart Mode Switcher (TradingView Live vs Multi-Currency Chart.js)
+      document.getElementById('chartModeTvBtn').addEventListener('click', () => {
+        state.chartModalMode = 'tv';
+        renderMetalChartModal();
+      });
+      document.getElementById('chartModeTrendBtn').addEventListener('click', () => {
+        state.chartModalMode = 'trend';
+        unmountTradingViewWidget();
+        renderMetalChartModal();
+      });
+
+      // Metal Chart Modal buttons
+      document.getElementById('closeChartModalBtn').addEventListener('click', () => {
+        document.getElementById('metalChartModal').classList.add('hidden');
+        unmountTradingViewWidget();
+      });
+      document.getElementById('chartModalCalcBtn').addEventListener('click', () => {
+        const id = state.activeChartMetalId;
+        document.getElementById('metalChartModal').classList.add('hidden');
+        if (!id) return;
+        state.calc.metalId = id;
+        switchTab('calculator');
+        document.getElementById('calcMetalSelect').value = id;
+        renderCalculator();
+      });
+      document.getElementById('chartModalAlertBtn').addEventListener('click', () => {
+        const id = state.activeChartMetalId;
+        document.getElementById('metalChartModal').classList.add('hidden');
+        if (!id) return;
+        switchTab('alerts');
+        const m = state.metals.find(x => x.id === id);
+        if (m) {
+          document.getElementById('alertMetal').value = id;
+          document.getElementById('alertCurrency').value = state.currency;
+          document.getElementById('alertUnit').value = getEffectiveUnit(m);
+          const curVal = convertPrice(m, getEffectiveUnit(m), state.currency);
+          document.getElementById('alertTarget').value = (curVal * 1.02).toFixed(2);
+          updateAlertCurrentRef();
+        }
+      });
+
+
+      // Calculator Inputs
+      document.getElementById('calcMetalSelect').addEventListener('change', e => { state.calc.metalId = e.target.value; renderCalculator(); });
+      document.getElementById('calcQtyInput').addEventListener('input', e => { state.calc.qty = parseFloat(e.target.value) || 0; renderCalculator(); });
+      document.getElementById('calcUnitSelect').addEventListener('change', e => { state.calc.unit = e.target.value; renderCalculator(); });
+      document.getElementById('calcPuritySelect').addEventListener('change', e => { state.calc.purity = parseFloat(e.target.value) || 1; renderCalculator(); });
+      document.getElementById('calcSpreadRange').addEventListener('input', e => { state.calc.spreadPct = parseFloat(e.target.value) || 0; renderCalculator(); });
+      document.getElementById('calcPresetBtns').addEventListener('click', e => {
+        const b = e.target.closest('button[data-preset-qty]');
+        if (!b) return;
+        state.calc.qty = parseFloat(b.getAttribute('data-preset-qty'));
+        state.calc.unit = b.getAttribute('data-preset-unit');
+        document.getElementById('calcQtyInput').value = state.calc.qty;
+        document.getElementById('calcUnitSelect').value = state.calc.unit;
+        renderCalculator();
+      });
+      document.getElementById('copyCalcSummaryBtn').addEventListener('click', () => {
+        const m = state.metals.find(x => x.id === state.calc.metalId) || state.metals[0];
+        const qty = Math.max(0, Number(state.calc.qty) || 0);
+        const effPurity = m.category === 'precious' ? (Number(state.calc.purity) || 1) : 1;
+        const adjUsd = usdPerGram(m) * (UNIT_GRAMS[state.calc.unit] || 1) * qty * effPurity * (1 + (Number(state.calc.spreadPct) || 0) / 100);
+        copyToClipboard([
+          `${metalName(m)} (${m.symbol}) — ${qty} ${unitLabelShort(state.calc.unit)}`,
+          `USD: ${formatMoney(adjUsd, 'USD')}`,
+          `MYR: ${formatMoney(adjUsd * state.fx.MYR, 'MYR')}`,
+          `CNY: ${formatMoney(adjUsd * state.fx.CNY, 'CNY')}`,
+          `SGD: ${formatMoney(adjUsd * state.fx.SGD, 'SGD')}`
+        ].join('\n'));
+      });
+
+      // Portfolio Form & Actions
+      document.getElementById('addHoldingForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const metalId = document.getElementById('holdMetal').value;
+        const qty = parseFloat(document.getElementById('holdQty').value);
+        const unit = document.getElementById('holdUnit').value;
+        const buyPrice = parseFloat(document.getElementById('holdBuyPrice').value);
+        const buyCurrency = document.getElementById('holdCurrency').value;
+        const note = document.getElementById('holdNote').value.trim();
+        if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(buyPrice) || buyPrice < 0) return;
+
+        state.holdings.push({
+          id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          metalId, qty, unit, buyPrice, buyCurrency, note
+        });
+        persistState();
+        document.getElementById('holdQty').value = '';
+        document.getElementById('holdBuyPrice').value = '';
+        document.getElementById('holdNote').value = '';
+        renderAll();
+        showToast(t('toastHoldingAdded'), 'success');
+      });
+
+      document.getElementById('loadDemoPortfolioBtn').addEventListener('click', () => {
+        state.holdings = [
+          { id: 'demo_1', metalId: 'gold', qty: 20, unit: 'g', buyPrice: 485, buyCurrency: 'MYR', note: '999.9 Gold Bar' },
+          { id: 'demo_2', metalId: 'silver', qty: 50, unit: 'oz_t', buyPrice: 43.5, buyCurrency: 'USD', note: 'Silver Bullion' },
+          { id: 'demo_3', metalId: 'copper', qty: 500, unit: 'kg', buyPrice: 50.0, buyCurrency: 'MYR', note: 'Industrial Copper Stock' }
+        ];
+        persistState();
+        renderAll();
+        showToast(t('toastSampleLoaded'), 'info');
+      });
+
+      document.getElementById('clearPortfolioBtn').addEventListener('click', () => {
+        state.holdings = [];
+        persistState();
+        renderAll();
+      });
+
+      document.getElementById('exportPortfolioCsvBtn').addEventListener('click', () => {
+        const rate = state.fx[state.currency] || 1;
+        const rows = [['Metal', 'Qty', 'Unit', 'Buy Price', 'Buy Currency', `Current Value (${state.currency})`, `P&L (${state.currency})`, 'Note']];
+        state.holdings.forEach(h => {
+          const m = state.metals.find(x => x.id === h.metalId) || state.metals[0];
+          const curValUsd = usdPerGram(m) * (UNIT_GRAMS[h.unit] || 1) * h.qty;
+          const costUsd = (h.buyPrice * h.qty) / (state.fx[h.buyCurrency] || 1);
+          rows.push([
+            metalName(m), h.qty, h.unit, h.buyPrice, h.buyCurrency,
+            (curValUsd * rate).toFixed(2),
+            ((curValUsd - costUsd) * rate).toFixed(2),
+            h.note || ''
+          ]);
+        });
+        downloadCsv('metalpulse_portfolio.csv', rows);
+      });
+
+      // Alerts Form
+      ['alertMetal', 'alertCurrency', 'alertUnit'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateAlertCurrentRef);
+      });
+
+      document.getElementById('createAlertForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const metalId = document.getElementById('alertMetal').value;
+        const condition = document.getElementById('alertCondition').value;
+        const currency = document.getElementById('alertCurrency').value;
+        const unit = document.getElementById('alertUnit').value;
+        const target = parseFloat(document.getElementById('alertTarget').value);
+        if (!Number.isFinite(target) || target <= 0) return;
+
+        state.alerts.push({
+          id: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          metalId, condition, currency, unit, target, triggered: false
+        });
+        persistState();
+        document.getElementById('alertTarget').value = '';
+        evaluateAlerts(true);
+        renderAll();
+        showToast(t('toastAlertAdded'), 'success');
+      });
+
+      // Private Twelve Data API Modal
+      document.getElementById('openApiModalBtn').addEventListener('click', () => {
+        document.getElementById('tdApiKeyInput').value = state.tdApiKey;
+        document.getElementById('tdApiKeyInput').type = 'password';
+        document.getElementById('apiSyncStatus').classList.add('hidden');
+        updateApiQuotaUI();
+        document.getElementById('apiModal').classList.remove('hidden');
+      });
+      document.getElementById('closeApiModalBtn').addEventListener('click', () => {
+        document.getElementById('apiModal').classList.add('hidden');
+      });
+      document.getElementById('toggleApiKeyVisBtn').addEventListener('click', () => {
+        const inp = document.getElementById('tdApiKeyInput');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+        const key = document.getElementById('tdApiKeyInput').value.trim();
+        state.tdApiKey = key;
+        try {
+          if (key) localStorage.setItem(API_KEY_STORAGE, key);
+          else localStorage.removeItem(API_KEY_STORAGE);
+        } catch (e) {}
+        scheduleSmartRefresh();
+        renderAll();
+        if (key) {
+          showToast(t('toastApiSaved'), 'success');
+          fetchTwelveDataLive(true);
+        } else {
+          showToast(t('toastApiCleared'), 'info');
+        }
+      });
+      document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
+        state.tdApiKey = '';
+        document.getElementById('tdApiKeyInput').value = '';
+        try { localStorage.removeItem(API_KEY_STORAGE); } catch (e) {}
+        document.getElementById('apiSyncStatus').classList.add('hidden');
+        scheduleSmartRefresh();
+        renderAll();
+        showToast(t('toastApiCleared'), 'info');
+      });
+      document.getElementById('syncTwelveDataNowBtn').addEventListener('click', () => {
+        const key = document.getElementById('tdApiKeyInput').value.trim();
+        if (key && key !== state.tdApiKey) {
+          state.tdApiKey = key;
+          try { localStorage.setItem(API_KEY_STORAGE, key); } catch (e) {}
+          scheduleSmartRefresh();
+        }
+        fetchTwelveDataLive(true);
+      });
+
+      // FX Modal
+      document.getElementById('openFxModalBtn').addEventListener('click', () => {
+        document.getElementById('fxMyrInput').value = state.fx.MYR;
+        document.getElementById('fxCnyInput').value = state.fx.CNY;
+        document.getElementById('fxSgdInput').value = state.fx.SGD;
+        document.getElementById('fxFetchStatus').classList.add('hidden');
+        document.getElementById('fxModal').classList.remove('hidden');
+      });
+      document.getElementById('closeFxModalBtn').addEventListener('click', () => {
+        document.getElementById('fxModal').classList.add('hidden');
+      });
+      document.getElementById('saveFxBtn').addEventListener('click', () => {
+        const myr = parseFloat(document.getElementById('fxMyrInput').value);
+        const cny = parseFloat(document.getElementById('fxCnyInput').value);
+        const sgd = parseFloat(document.getElementById('fxSgdInput').value);
+        if (myr > 0) state.fx.MYR = myr;
+        if (cny > 0) state.fx.CNY = cny;
+        if (sgd > 0) state.fx.SGD = sgd;
+        persistState();
+        document.getElementById('fxModal').classList.add('hidden');
+        renderAll();
+        showToast(t('toastFxSaved'), 'success');
+      });
+      document.getElementById('resetFxBtn').addEventListener('click', () => {
+        state.fx = Object.assign({}, BASELINE_FX);
+        document.getElementById('fxMyrInput').value = state.fx.MYR;
+        document.getElementById('fxCnyInput').value = state.fx.CNY;
+        document.getElementById('fxSgdInput').value = state.fx.SGD;
+        persistState();
+        renderAll();
+        showToast(t('toastFxReset'), 'info');
+      });
+      document.getElementById('fetchLiveFxBtn').addEventListener('click', async () => {
+        const statusEl = document.getElementById('fxFetchStatus');
+        statusEl.className = 'text-xs rounded-xl px-3 py-2 surface-subtle text-sub';
+        statusEl.textContent = state.lang === 'zh' ? '正在获取最新汇率...' : 'Fetching live rates...';
+        statusEl.classList.remove('hidden');
+        try {
+          const res = await fetch('https://open.er-api.com/v6/latest/USD');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          if (json && json.rates && json.rates.MYR && json.rates.CNY && json.rates.SGD) {
+            state.fx.MYR = Number(json.rates.MYR.toFixed(4));
+            state.fx.CNY = Number(json.rates.CNY.toFixed(4));
+            state.fx.SGD = Number(json.rates.SGD.toFixed(4));
+            document.getElementById('fxMyrInput').value = state.fx.MYR;
+            document.getElementById('fxCnyInput').value = state.fx.CNY;
+            document.getElementById('fxSgdInput').value = state.fx.SGD;
+            persistState();
+            renderAll();
+            statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 font-semibold';
+            statusEl.textContent = t('toastFxLiveOk');
+          } else {
+            throw new Error('Missing rates');
+          }
+        } catch (err) {
+          statusEl.className = 'text-xs rounded-xl px-3 py-2 bg-rose-500/15 border border-rose-500/35 text-rose-700 font-semibold';
+          statusEl.textContent = t('toastFxLiveErr');
+        }
+      });
+
+
+
+      // Close modals on Escape or backdrop click
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          ['metalChartModal', 'fxModal', 'apiModal'].forEach(mid => {
+            document.getElementById(mid).classList.add('hidden');
+          });
+          unmountTradingViewWidget();
+        }
+      });
+      ['metalChartModal', 'fxModal', 'apiModal'].forEach(mid => {
+        document.getElementById(mid).addEventListener('click', e => {
+          if (e.target.id === mid) { document.getElementById(mid).classList.add('hidden'); if (mid === 'metalChartModal') unmountTradingViewWidget(); }
+        });
+      });
+
+      // Initialize Calculator default UI values
+      document.getElementById('calcQtyInput').value = state.calc.qty;
+      document.getElementById('calcUnitSelect').value = state.calc.unit;
+      document.getElementById('calcPuritySelect').value = String(state.calc.purity);
+      document.getElementById('calcSpreadRange').value = String(state.calc.spreadPct);
+
+      renderAll();
+      scheduleSmartRefresh();
+    })();
+  </script>
+</body>
+</html>
